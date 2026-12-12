@@ -1,0 +1,4170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PNG Pacific Digital Banking — Customer & Admin Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS: PNG Pacific Slate & Emerald Palette + Tabular Numerals
+       ===================================================================== */
+    :root {
+      --bg-canvas: #F4F7F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EBF2EE;
+      --border: #E1E8E4;
+      --border-strong: #C9D6CE;
+
+      --emerald-deep: #0B442E;
+      --emerald: #0F5C3E;
+      --emerald-mid: #157A54;
+      --emerald-soft: #E8F4EE;
+
+      --gold: #D99B16;
+      --gold-bright: #F4C430;
+      --gold-soft: #FEF8E6;
+
+      --navy-accent: #183E7A;
+      --sky-hero-top: #7ABAE0;
+      --sky-hero-mid: #B5DDF2;
+      --sky-hero-low: #9CC7D9;
+
+      --text-primary: #102A20;
+      --text-secondary: #4A6359;
+      --text-muted: #6E857B;
+
+      --status-ok: #0E7A4E;
+      --status-ok-bg: #DDF3E8;
+      --status-warn: #B7791F;
+      --status-warn-bg: #FEF5E6;
+      --status-danger: #C53030;
+      --status-danger-bg: #FDECEC;
+
+      --font-sans: 'Inter', 'Plus Jakarta Sans', 'Open Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-heading: 'Plus Jakarta Sans', 'Inter', 'Open Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background: #E2E9E5;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, .heading-font {
+      font-family: var(--font-heading);
+    }
+
+    .tabular-num {
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    .app-shell {
+      max-width: 460px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      box-shadow: 0 14px 36px rgba(11, 68, 46, 0.16);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Global Error Banner */
+    #errorBanner {
+      background: var(--status-danger-bg);
+      color: var(--status-danger);
+      border-bottom: 2px solid var(--status-danger);
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 300;
+    }
+
+    #errorBanner button {
+      border: 1px solid var(--status-danger);
+      background: var(--bg-surface);
+      color: var(--status-danger);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Cloud Status Pill */
+    .cloud-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .cloud-status-pill.connected {
+      background: var(--status-ok-bg);
+      color: var(--status-ok);
+      border-color: #9AD6B9;
+    }
+
+    .cloud-status-pill.syncing {
+      background: var(--status-warn-bg);
+      color: var(--status-warn);
+      border-color: #F3D19E;
+    }
+
+    .cloud-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       VIEW 1: CUSTOMER SIGN-IN (#loginView)
+       ===================================================================== */
+    #loginView {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background: var(--bg-surface);
+    }
+
+    .utility-strip {
+      background: var(--bg-surface);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: nowrap;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .bird-mark {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-mini-title {
+      font-family: var(--font-heading);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .brand-mini-title strong {
+      display: block;
+      font-size: 11.5px;
+    }
+
+    .brand-mini-tag {
+      font-size: 8.5px;
+      font-style: italic;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .utility-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .clock-pill {
+      background: #EEF3F7;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .mode-select-pill {
+      background: #EEF3F7;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      max-width: 96px;
+    }
+
+    .lang-pill-btn {
+      background: var(--bg-surface);
+      color: var(--navy-accent);
+      border: 1.5px solid #B6D0E8;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sky-hero {
+      position: relative;
+      background:
+        radial-gradient(circle at 76% 32%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.12) 42%, transparent 68%),
+        linear-gradient(180deg, var(--sky-hero-top) 0%, var(--sky-hero-mid) 56%, var(--sky-hero-low) 100%);
+      padding: 14px 14px 36px;
+      overflow: hidden;
+    }
+
+    .hero-wave-layer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 54px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .sky-hero-inner {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .hero-wel {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .hero-big-brand {
+      margin: 2px 0 6px;
+      font-family: var(--font-heading);
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--emerald);
+    }
+
+    .hero-big-brand span {
+      display: block;
+      color: var(--text-primary);
+    }
+
+    .hero-motto-italic {
+      font-size: 10.5px;
+      font-style: italic;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .hero-desc-copy {
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .hero-profile-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .hero-avatar-ring {
+      width: 92px;
+      height: 92px;
+      border-radius: 999px;
+      border: 3px solid #2E6FBD;
+      background: linear-gradient(180deg, #98B6CE 0%, #5B81A3 100%);
+      box-shadow: 0 8px 18px rgba(16, 42, 32, 0.24);
+      position: relative;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .hero-avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-initials-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 35%, #2A5699 0%, #16366B 100%);
+      color: var(--gold-bright);
+      font-family: var(--font-heading);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .hero-verified-tag {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #142B52;
+      color: #FFFFFF;
+      font-size: 7.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .hero-matched-name {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .hero-stamp-caption {
+      margin-top: 4px;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--emerald-deep);
+      line-height: 1.25;
+    }
+
+    .signin-stamp-bar {
+      margin-top: 6px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      color: var(--emerald-deep);
+    }
+
+    .signin-stamp-title {
+      font-family: var(--font-heading);
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--emerald-deep);
+    }
+
+    .signin-stamp-desc {
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text-secondary);
+    }
+
+    .login-sheet-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      margin: -18px 10px 12px;
+      padding: 0 14px 18px;
+      position: relative;
+      z-index: 3;
+      box-shadow: 0 8px 22px rgba(16, 42, 32, 0.08);
+    }
+
+    .center-lock-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: var(--emerald);
+      border: 3px solid var(--bg-surface);
+      color: var(--gold-bright);
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      margin: -22px auto 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 92, 62, 0.25);
+      user-select: none;
+    }
+
+    .signin-title {
+      margin: 0;
+      text-align: center;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--emerald);
+    }
+
+    .signin-subtitle {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--navy-accent);
+      margin: 2px 0 10px;
+    }
+
+    .portal-route-pill {
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .active-chip {
+      background: var(--status-ok-bg);
+      color: var(--status-ok);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .input-pill-box {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .input-pill-box:focus-within {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(15, 92, 62, 0.12);
+    }
+
+    .input-pill-box input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background: transparent;
+      min-width: 0;
+    }
+
+    .options-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin: 2px 0 12px;
+    }
+
+    .options-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .options-row input[type="checkbox"] {
+      accent-color: var(--emerald);
+      width: 14px;
+      height: 14px;
+    }
+
+    .inline-link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 11.5px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .primary-green-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 16px;
+      background: linear-gradient(180deg, var(--emerald-mid) 0%, var(--emerald) 100%);
+      color: #FFFFFF;
+      font-family: var(--font-heading);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 92, 62, 0.24);
+    }
+
+    .or-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 11px 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .or-divider::before,
+    .or-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .qr-card-btn {
+      width: 100%;
+      border: 1px solid #C8E4D4;
+      background: #EBF7F0;
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .qr-card-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .qr-icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid #BBDAC8;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .recovery-banner {
+      margin: 0 10px 10px;
+      background: linear-gradient(135deg, var(--emerald-deep) 0%, var(--emerald) 100%);
+      color: #FFFFFF;
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      box-shadow: 0 4px 12px rgba(11, 68, 46, 0.16);
+    }
+
+    .recovery-shield-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .transparency-box {
+      margin: 0 10px 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 10px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+    }
+
+    .quick-four-grid {
+      margin: 0 10px 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .quick-four-tile {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .quick-four-tile:hover {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+    }
+
+    .login-bottom-bar {
+      margin-top: auto;
+      background: #06090E;
+      color: #FFFFFF;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-bottom-bar .sec-link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--gold-bright);
+      font-weight: 800;
+      font-size: 10.5px;
+      cursor: pointer;
+      padding: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .admin-gate-box {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    /* =====================================================================
+       VIEW 2: CUSTOMER PORTAL (#portalView)
+       ===================================================================== */
+    #portalView {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+    }
+
+    .portal-header {
+      background: linear-gradient(155deg, var(--emerald-deep) 0%, var(--emerald) 62%, var(--emerald-mid) 100%);
+      color: #FFFFFF;
+      padding: 14px 16px 24px;
+    }
+
+    .cust-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .cust-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      border: 2px solid var(--gold-bright);
+      background: var(--emerald);
+      color: var(--gold-bright);
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 17px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .portal-body {
+      padding: 0 14px 86px;
+      margin-top: -14px;
+      flex: 1;
+    }
+
+    .balance-hero-card {
+      background: linear-gradient(125deg, var(--emerald-deep) 0%, var(--emerald) 60%, var(--emerald-mid) 100%);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid rgba(244, 196, 48, 0.35);
+      box-shadow: 0 8px 20px rgba(11, 68, 46, 0.2);
+    }
+
+    .balance-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .balance-pgk {
+      font-size: 23px;
+      font-weight: 800;
+      margin: 4px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .balance-footer-meta {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 10.5px;
+      opacity: 0.94;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-active {
+      background: var(--status-ok-bg);
+      color: var(--status-ok);
+    }
+
+    .badge-frozen {
+      background: var(--status-danger-bg);
+      color: var(--status-danger);
+    }
+
+    .tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .action-tile {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 6px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(16, 42, 32, 0.04);
+    }
+
+    .action-tile:hover {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .tile-icon {
+      font-size: 19px;
+    }
+
+    .tile-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(16, 42, 32, 0.04);
+    }
+
+    .surface-head {
+      background: var(--emerald-soft);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-heading);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--emerald-deep);
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .tx-item:last-child {
+      border-bottom: 0;
+    }
+
+    .tx-item:hover {
+      background: var(--bg-canvas);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .summary-box {
+      padding: 10px 8px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .summary-box:last-child {
+      border-right: 0;
+    }
+
+    .recovery-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .recovery-metric-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      box-shadow: 0 2px 6px rgba(16, 42, 32, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .recovery-metric-card.highlight {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-mid);
+      cursor: pointer;
+    }
+
+    .recovery-metric-card.highlight:hover {
+      border-color: var(--emerald);
+      background: #DDF0E6;
+    }
+
+    .recovery-metric-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+      line-height: 1.2;
+    }
+
+    .recovery-metric-val {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .recovery-metric-card.highlight .recovery-metric-val {
+      color: var(--emerald-deep);
+    }
+
+    .recovery-metric-sub {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--emerald);
+      line-height: 1.15;
+    }
+
+    .subtabs {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+    }
+
+    .subtab {
+      border: 0;
+      background: transparent;
+      padding: 10px 2px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      cursor: pointer;
+      border-bottom: 2.5px solid transparent;
+    }
+
+    .subtab.active {
+      color: var(--emerald);
+      border-bottom-color: var(--emerald);
+    }
+
+    .pad-box {
+      padding: 14px;
+    }
+
+    .form-field {
+      margin-bottom: 10px;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .form-ctrl {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .form-ctrl[readonly] {
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+    }
+
+    .seg-pills {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .seg-pill {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .seg-pill.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #FFFFFF;
+    }
+
+    .batch-row-card {
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 16px;
+      background: linear-gradient(180deg, var(--emerald-mid) 0%, var(--emerald) 100%);
+      color: #FFFFFF;
+      font-family: var(--font-heading);
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 92, 62, 0.22);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+    }
+
+    .btn-danger {
+      border: 0;
+      background: var(--status-danger);
+      color: #FFFFFF;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--emerald);
+      font-weight: 700;
+      font-size: 11.5px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      background: var(--emerald-deep);
+      color: #FFFFFF;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 7px 4px;
+      z-index: 40;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .dock-btn {
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.82);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dock-btn.active {
+      color: var(--gold-bright);
+    }
+
+    /* =====================================================================
+       VIEW 3: ADMIN OPERATIONS DASHBOARD (#adminView)
+       ===================================================================== */
+    #adminView {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+    }
+
+    .admin-top {
+      background: linear-gradient(155deg, var(--emerald-deep) 0%, var(--emerald) 100%);
+      color: #FFFFFF;
+      padding: 14px 16px 18px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .kpi-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.86;
+    }
+
+    .kpi-value {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      margin-top: 2px;
+    }
+
+    .customer-record-card {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(16, 42, 32, 0.04);
+    }
+
+    .lookup-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar-sq {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--emerald);
+      color: var(--gold-bright);
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1.5px solid var(--gold);
+    }
+
+    .avatar-sq img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cred-box {
+      margin-top: 9px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: var(--bg-canvas);
+      border: 1px dashed var(--emerald-mid);
+      font-size: 11px;
+    }
+
+    .link-copy-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .link-copy-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 10.5px;
+      color: var(--emerald-deep);
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--emerald-deep);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chip-btn.primary {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #FFFFFF;
+    }
+
+    .admin-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    /* Modal & Toast */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 68, 46, 0.62);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 120;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-surface);
+      border-radius: 20px 20px 0 0;
+      padding: 16px 16px 26px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--emerald-deep);
+      color: #FFFFFF;
+      border: 1px solid var(--gold);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 200;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Runtime Error Banner -->
+    <div id="errorBanner" class="is-hidden">
+      <span id="errorBannerText"></span>
+      <button type="button" id="dismissErrorBannerBtn">Dismiss</button>
+    </div>
+
+    <!-- ===================================================================
+         VIEW 1: CUSTOMER SIGN-IN (#loginView)
+         =================================================================== -->
+    <section id="loginView">
+      <div class="utility-strip">
+        <div class="brand-mini">
+          <div class="bird-mark" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
+              <path d="M5 24C10 11 22 7 34 10C28 13 25 16 26 19C30 19 33 17 37 15C32 24 22 28 11 26L5 32L5 24Z" fill="#F4C430"></path>
+              <path d="M12 17C16 10 22 7 28 7C24 10 21 13 20 17L12 17Z" fill="#C53030"></path>
+              <path d="M9 23C14 19 20 18 26 18C22 22 17 25 9 25L9 23Z" fill="#102A20"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-mini-title">PNG<strong>Pacific Digital Banking</strong></div>
+            <div class="brand-mini-tag">Bank Smart. Anywhere. Anytime.</div>
+          </div>
+        </div>
+
+        <div class="utility-controls">
+          <span class="clock-pill tabular-num" id="liveClockBadge">18:44</span>
+          <select class="mode-select-pill" id="regionModeSelect" aria-label="Mode and Region">
+            <option value="Local Auto" selected>Local Auto</option>
+            <option value="Port Moresby">Port Moresby</option>
+            <option value="Lae / NCD">Lae / NCD</option>
+          </select>
+          <button type="button" class="lang-pill-btn" id="loginLangBtn">🌐 EN ▾</button>
+        </div>
+      </div>
+
+      <header class="sky-hero">
+        <svg class="hero-wave-layer" viewBox="0 0 460 60" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 24 Q130 6 270 28 T460 18 L460 60 L0 60 Z" fill="#8CB8CF" opacity="0.55"></path>
+          <path d="M0 36 Q180 54 340 30 T460 36 L460 60 L0 60 Z" fill="#0F5C3E"></path>
+          <path d="M0 47 Q220 58 460 44 L460 60 L0 60 Z" fill="#F4C430"></path>
+        </svg>
+
+        <div class="sky-hero-inner">
+          <div>
+            <div class="hero-wel" id="lblHeroWelcome">Welcome to</div>
+            <h1 class="hero-big-brand">Pacific Digital<span>Banking</span></h1>
+            <div class="hero-motto-italic" id="lblHeroMotto">Bank Smart. Anywhere. Anytime.</div>
+            <div class="hero-desc-copy" id="lblHeroDesc">
+              Experience <strong>convenient</strong>, <strong>secure</strong>, and <strong>reliable</strong> digital banking designed around your financial needs.
+            </div>
+          </div>
+
+          <div class="hero-profile-column" id="heroProfilePhotoCard">
+            <div class="hero-avatar-ring" id="heroAvatarRing" title="Customer Profile">
+              <div class="hero-initials-fallback" id="heroAvatarInner">PG</div>
+              <span class="hero-verified-tag" id="heroVerifiedTag">VERIFIED</span>
+            </div>
+            <div class="hero-matched-name" id="heroMatchedName">Enter Account or ID</div>
+            <div class="hero-stamp-caption tabular-num" id="heroStampCaption">Sign In to the PACIFIC RECOVERED FUNDS PORTAL</div>
+          </div>
+        </div>
+      </header>
+
+      <main class="login-sheet-card">
+        <div class="center-lock-badge" id="lockTriggerBtn" title="Tap 5 times for Admin Portal">🔒</div>
+
+        <h2 class="signin-title" id="lblSignInHeading">Customer Sign In</h2>
+        <div class="signin-subtitle" id="lblSignInSubtitle">Secure • Simple • Trusted</div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <span class="cloud-status-pill" id="loginCloudStatusBadge">
+            <span class="cloud-dot"></span>
+            <span id="loginCloudStatusText">Offline / Local Fallback</span>
+          </span>
+          <button type="button" class="chip-btn" id="loginSyncNowBtn">Sync Now</button>
+        </div>
+
+        <div class="signin-stamp-bar" id="signinIdentityStamp">
+          <div class="signin-stamp-title" id="signinStampPrimary">Sign In to the PACIFIC RECOVERED FUNDS PORTAL</div>
+          <div class="signin-stamp-desc" id="signinStampSecondary">Access your verified recovered funds and submit a withdrawal request directly to your registered bank account.</div>
+        </div>
+
+        <div class="portal-route-pill" style="margin-top:8px">
+          <span class="tabular-num" id="portalRouteLabel">/portal/u/sign-in</span>
+          <span class="active-chip" id="portalRouteStatus">READY</span>
+        </div>
+
+        <form id="customerSignInForm" autocomplete="off">
+          <div class="input-pill-box">
+            <span>👤</span>
+            <input type="text" class="tabular-num" id="loginAccountInput" placeholder="Enter Account Number or Customer ID" required />
+          </div>
+
+          <div class="input-pill-box">
+            <span>🔒</span>
+            <input type="password" class="tabular-num" id="loginPinInput" inputmode="numeric" maxlength="6" placeholder="Enter 4-6 Digit PIN" required />
+            <button type="button" id="toggleLoginPinBtn" style="border:0;background:transparent;cursor:pointer;font-size:15px;color:var(--text-secondary)" aria-label="Toggle PIN visibility">👁</button>
+          </div>
+
+          <div id="inviteInfoStrip" class="is-hidden" style="background:var(--status-ok-bg);color:var(--status-ok);border:1px solid #9AD6B9;border-radius:9px;padding:7px 10px;font-size:11px;margin-bottom:10px"></div>
+
+          <div class="options-row">
+            <label>
+              <input type="checkbox" id="rememberMeCheckbox" checked />
+              <span id="lblRememberMe">Remember Me</span>
+            </label>
+            <button type="button" class="inline-link-btn" id="forgotPinBtn">Forgot PIN? ›</button>
+          </div>
+
+          <button type="submit" class="primary-green-btn" id="btnSignInSubmit">→] Sign In</button>
+        </form>
+
+        <div class="or-divider">or</div>
+
+        <button type="button" class="qr-card-btn" id="scanQrBtn">
+          <div class="qr-card-left">
+            <div class="qr-icon-box">▦</div>
+            <div>
+              <div style="font-size:12.5px;font-weight:800;color:var(--text-primary)">Scan QR Code</div>
+              <div style="font-size:10.5px;color:var(--text-secondary)">Login with your unique QR / Portal Link</div>
+            </div>
+          </div>
+          <span style="font-size:14px;font-weight:800;color:var(--text-primary)">→</span>
+        </button>
+
+        <!-- Hidden Admin Sign-In Gate (revealed via 5 lock taps, ?admin=1, or Security link) -->
+        <div id="adminSignInGate" class="admin-gate-box is-hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <strong style="font-size:12px;color:var(--emerald-deep)">Admin Portal Sign In</strong>
+            <button type="button" class="link-btn" id="hideAdminGateBtn">Hide</button>
+          </div>
+          <form id="adminGateForm" autocomplete="off">
+            <div class="form-field">
+              <label>Staff ID or Email</label>
+              <input type="text" class="form-ctrl tabular-num" id="adminStaffInput" placeholder="ADMIN-001 or admin@pdb.com.pg" required />
+            </div>
+            <div class="form-field">
+              <label>Admin Passcode</label>
+              <input type="password" inputmode="numeric" class="form-ctrl tabular-num" id="adminPasscodeInput" placeholder="Enter passcode" required />
+            </div>
+            <button type="submit" class="primary-green-btn" style="padding:10px 14px;font-size:13px">Open Admin Operations Dashboard</button>
+          </form>
+        </div>
+      </main>
+
+      <div class="recovery-banner">
+        <div class="recovery-shield-box">🛡️</div>
+        <div>
+          <div style="font-size:12px;font-weight:800;line-height:1.25">Your Financial Recovery, Our Commitment.</div>
+          <div style="font-size:10.5px;opacity:0.92;line-height:1.35;margin-top:2px">
+            Sign in to access your recovery updates, review your reimbursement status, and manage eligible funds through your account.
+          </div>
+        </div>
+      </div>
+
+      <div class="transparency-box">
+        <span style="width:16px;height:16px;border-radius:999px;background:var(--text-primary);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;flex-shrink:0;margin-top:1px">i</span>
+        <span>
+          We are committed to transparent processes, secure transactions, and reliable customer support. All reimbursements are subject to verification and applicable processing requirements.
+        </span>
+      </div>
+
+      <div class="quick-four-grid">
+        <button type="button" class="quick-four-tile" data-login-quick="STATEMENTS">
+          <span>🏛️</span>
+          <span>View<br/>Statements</span>
+        </button>
+        <button type="button" class="quick-four-tile" data-login-quick="TRANSFERS">
+          <span>⇄</span>
+          <span>Transfer<br/>Funds</span>
+        </button>
+        <button type="button" class="quick-four-tile" data-login-quick="CARDS">
+          <span>💳</span>
+          <span>Manage<br/>Cards</span>
+        </button>
+        <button type="button" class="quick-four-tile" data-login-quick="SUPPORT">
+          <span>🎧</span>
+          <span>Customer<br/>Support</span>
+        </button>
+      </div>
+
+      <footer class="login-bottom-bar">
+        <span style="position:relative;z-index:2">Bank Smart. Anywhere. Anytime.</span>
+        <button type="button" class="sec-link-btn" id="footerSecurityAdminBtn">Security</button>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 2: CUSTOMER DASHBOARD & PGK TRANSFER HUB (#portalView)
+         =================================================================== -->
+    <section id="portalView" class="is-hidden"></section>
+
+    <!-- ===================================================================
+         VIEW 3: ADMIN OPERATIONS DASHBOARD (#adminView)
+         =================================================================== -->
+    <section id="adminView" class="is-hidden"></section>
+  </div>
+
+  <div id="modalMount"></div>
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <script>
+    /* =====================================================================
+       TOP-LEVEL CLOUD CONFIGURATION BLOCK
+       Plug in your Supabase Project URL and anon/publishable key below.
+       When left blank or offline, the app seamlessly uses localStorage
+       under key 'pdb_digital_banking_v1'.
+       ===================================================================== */
+    window.PDB_CLOUD_CONFIG = window.PDB_CLOUD_CONFIG || {
+      url: "",
+      anonKey: "",
+      tableName: "pdb_portal_customers",
+      autoSyncOnLoad: true,
+      enableRealtime: true,
+      storageBucket: "customer-avatars"
+    };
+
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         PERSISTENCE & ADMIN CREDENTIAL CONSTANTS
+         ===================================================================== */
+      const STORAGE_KEY = "pdb_digital_banking_v1";
+      const ADMIN_AUTH = {
+        id: "ADMIN-001",
+        email: "admin@pdb.com.pg",
+        passcode: "9999"
+      };
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function setText(id, text) {
+        const el = $(id);
+        if (el) el.textContent = text;
+      }
+
+      function escapeHtml(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      /* =====================================================================
+         ERROR GUARD & BANNER CONTROLS
+         ===================================================================== */
+      function showErrorBanner(source, err) {
+        const banner = $("errorBanner");
+        const textEl = $("errorBannerText");
+        const msg = err && err.message ? err.message : String(err || "Unexpected error");
+        if (textEl) textEl.textContent = "[" + source + "] " + msg;
+        if (banner) {
+          banner.classList.remove("is-hidden");
+          banner.style.display = "flex";
+        }
+      }
+
+      window.addEventListener("error", function (event) {
+        showErrorBanner("Runtime", event.error || event.message);
+      });
+
+      window.addEventListener("unhandledrejection", function (event) {
+        const reason = event && event.reason ? (event.reason.message || event.reason) : "Promise rejection";
+        showErrorBanner("Async", reason);
+      });
+
+      function toast(message) {
+        const box = $("toastBanner");
+        if (!box) return;
+        box.textContent = message;
+        box.style.display = "block";
+        clearTimeout(toast._t);
+        toast._t = setTimeout(function () {
+          box.style.display = "none";
+        }, 2900);
+      }
+
+      /* =====================================================================
+         FORMATTING, TOKEN & PHOTO HELPERS
+         ===================================================================== */
+      function formatPGK(value, withSign) {
+        const num = Number(value) || 0;
+        const absStr = Math.abs(num).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        if (num < 0) return "-PGK " + absStr;
+        if (withSign && num > 0) return "+PGK " + absStr;
+        return "PGK " + absStr;
+      }
+
+      function todayFormatted() {
+        return new Date().toLocaleDateString("en-US", {
+          month: "short",
+          day: "2-digit",
+          year: "numeric"
+        });
+      }
+
+      function currentClockLabel() {
+        try {
+          return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+        } catch (_) {
+          return "18:44";
+        }
+      }
+
+      function sanitizePhotoUrl(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        if (s.startsWith("data:image/")) return s.length <= 280000 ? s : "";
+        if (/^https?:\/\//i.test(s)) return s.slice(0, 1024);
+        return "";
+      }
+
+      function randomPin() {
+        return String(Math.floor(1000 + Math.random() * 9000));
+      }
+
+      function randomToken(seed) {
+        const slug = String(seed || "png").replace(/[^a-zA-Z0-9]/g, "").toLowerCase().slice(0, 8) || "cust";
+        return slug + "-" + Math.random().toString(36).slice(2, 7);
+      }
+
+      function buildSignInLink(cust) {
+        if (!cust) return "";
+        const tok = encodeURIComponent(cust.inviteToken || cust.customerId || "");
+        const cid = encodeURIComponent(cust.customerId || "");
+        try {
+          const base = window.location.origin && window.location.origin !== "null"
+            ? (window.location.origin + window.location.pathname)
+            : window.location.href.split("#")[0].split("?")[0];
+          return base + "?token=" + tok + "&cid=" + cid;
+        } catch (_) {
+          return "?token=" + tok + "&cid=" + cid;
+        }
+      }
+
+      function copyToClipboard(text, msg) {
+        const str = String(text || "");
+        if (!str) return;
+        const finish = function () { toast(msg || "Copied."); };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(str).then(finish).catch(function () {
+            fallbackCopyText(str, finish);
+          });
+        } else {
+          fallbackCopyText(str, finish);
+        }
+      }
+
+      function fallbackCopyText(str, done) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = str;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          done();
+        } catch (_) {
+          toast("Copy unavailable in this browser.");
+        }
+      }
+
+      function compressPhotoFile(file, done) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          const img = new Image();
+          img.onload = function () {
+            try {
+              const dim = 180;
+              const canvas = document.createElement("canvas");
+              canvas.width = dim;
+              canvas.height = dim;
+              const ctx = canvas.getContext("2d");
+              const side = Math.min(img.width, img.height);
+              const sx = Math.max(0, (img.width - side) / 2);
+              const sy = Math.max(0, (img.height - side) / 2);
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, dim, dim);
+              let out = canvas.toDataURL("image/jpeg", 0.78);
+              if (out.length > 260000) out = canvas.toDataURL("image/jpeg", 0.55);
+              done(out);
+            } catch (_) {
+              toast("Unable to process image file.");
+            }
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      /* =====================================================================
+         SEEDED CUSTOMER ACCOUNTS (HORONE KONIDO, Mary T. Kila, John T. Tau)
+         ===================================================================== */
+      const SEED_CUSTOMERS = [
+        {
+          id: "cust-horone-konido",
+          fullName: "HORONE KONIDO",
+          customerId: "9635-b986q",
+          accountNumber: "7010096350",
+          pin: "1234",
+          inviteToken: "9635-b986q",
+          profilePhoto: "",
+          signInStampMode: "port_moresby",
+          accountType: "Everyday Kina Saver",
+          bsb: "028-101",
+          swift: "KINIPGPG",
+          branchOffice: "Waigani Corporate 102",
+          status: "ACTIVE",
+          balance: 16240.00,
+          totalInvested: 12000.00,
+          totalProfitRecovered: 4240.00,
+          pendingRecovery: 0.00,
+          kycStatus: "VERIFIED",
+          branch: "Port Moresby Harbour 101",
+          province: "National Capital District",
+          phone: "+675 7209 6350",
+          email: "horone.konido@pngdigital.pg",
+          avatarInitials: "HK",
+          favorites: [
+            { id: "fav-hk-1", name: "Mary T. Kila", accountNumber: "7010098421", bank: "Kina Bank PNG (028-101)" }
+          ],
+          transactions: [
+            { id: "tx-hk-1", date: "Dec 11, 2026", title: "Port Moresby Settlement Credit", ref: "TR-20261211-9635", type: "credit", amount: 2450.00, fee: 0, channel: "Real Time Credit" },
+            { id: "tx-hk-2", date: "Dec 08, 2026", title: "PNG Power — Easipay Meter", ref: "BP-20261208-9635", type: "bill", amount: -180.00, fee: 0, channel: "PNG Power Easipay" }
+          ],
+          scheduledPayments: []
+        },
+        {
+          id: "cust-mary-kila",
+          fullName: "Mary T. Kila",
+          customerId: "pbb00127-4q4fj",
+          accountNumber: "7010098421",
+          pin: "1234",
+          inviteToken: "pbb00127-4q4fj",
+          profilePhoto: "",
+          signInStampMode: "port_moresby",
+          accountType: "Everyday Kina Saver",
+          bsb: "028-101",
+          swift: "KINIPGPG",
+          branchOffice: "Waigani Corporate 102",
+          status: "ACTIVE",
+          balance: 14850.00,
+          totalInvested: 10500.00,
+          totalProfitRecovered: 4350.00,
+          pendingRecovery: 400.00,
+          kycStatus: "VERIFIED",
+          branch: "Port Moresby Harbour 101",
+          province: "National Capital District",
+          phone: "+675 7214 8890",
+          email: "mary.kila@pngdigital.pg",
+          avatarInitials: "MK",
+          favorites: [
+            { id: "fav-mk-1", name: "John T. Tau", accountNumber: "7010055190", bank: "Kina Bank PNG (028-101)" }
+          ],
+          transactions: [
+            { id: "tx-mk-1", date: "Dec 11, 2026", title: "Treasury & Recovery Credit", ref: "RC-20261211-4587", type: "credit", amount: 1800.00, fee: 0, channel: "Real Time Credit" },
+            { id: "tx-mk-2", date: "Dec 09, 2026", title: "PNG Power — Easipay Meter", ref: "BP-20261209-1120", type: "bill", amount: -150.00, fee: 0, channel: "PNG Power Easipay" },
+            { id: "tx-mk-3", date: "Dec 06, 2026", title: "Digicel PNG Mobile Top-Up", ref: "TP-20261206-7731", type: "topup", amount: -50.00, fee: 0, channel: "Mobile Top-Up" }
+          ],
+          scheduledPayments: [
+            { id: "sp-mk-1", date: "Dec 18, 2026", beneficiaryName: "John T. Tau", beneficiaryAccount: "7010055190", amount: 250.00, fee: 0, note: "Monthly family allowance" }
+          ]
+        },
+        {
+          id: "cust-john-tau",
+          fullName: "John T. Tau",
+          customerId: "pdb4410m-rdveb",
+          accountNumber: "7010055190",
+          pin: "1234",
+          inviteToken: "pdb4410m-rdveb",
+          profilePhoto: "",
+          signInStampMode: "port_moresby",
+          accountType: "Kina Business Plus",
+          bsb: "028-101",
+          swift: "KINIPGPG",
+          branchOffice: "Waigani Corporate 102",
+          status: "ACTIVE",
+          balance: 8420.50,
+          totalInvested: 6000.00,
+          totalProfitRecovered: 2420.50,
+          pendingRecovery: 0.00,
+          kycStatus: "VERIFIED",
+          branch: "Waigani Corporate 102",
+          province: "National Capital District",
+          phone: "+675 7390 1124",
+          email: "john.tau@pngdigital.pg",
+          avatarInitials: "JT",
+          favorites: [
+            { id: "fav-jt-1", name: "Mary T. Kila", accountNumber: "7010098421", bank: "Kina Bank PNG (028-101)" }
+          ],
+          transactions: [
+            { id: "tx-jt-1", date: "Dec 10, 2026", title: "Port Moresby Freight Settlement", ref: "TR-20261210-8841", type: "credit", amount: 3250.00, fee: 0, channel: "Domestic Credit Transfer" },
+            { id: "tx-jt-2", date: "Dec 07, 2026", title: "Water PNG Commercial Billing", ref: "BP-20261207-4490", type: "bill", amount: -320.00, fee: 0, channel: "PNG BillPay" }
+          ],
+          scheduledPayments: []
+        }
+      ];
+
+      function normalizeCustomer(raw) {
+        const c = raw && typeof raw === "object" ? raw : {};
+        const name = String(c.fullName || c.full_name || "PNG Account Holder").trim();
+        const parts = name.split(/\s+/).filter(Boolean);
+        const initials = String(c.avatarInitials || c.avatar_initials || "").trim() ||
+          (parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]) : name.slice(0, 2)).toUpperCase();
+        const photo = sanitizePhotoUrl(c.profilePhoto || c.profile_photo || c.photoUrl || "");
+        const pinStr = /^\d{4,6}$/.test(String(c.pin || "").trim()) ? String(c.pin).trim() : "1234";
+        const balNum = Number(c.balance);
+        const invNum = Number(c.totalInvested != null ? c.totalInvested : c.total_invested);
+        const profNum = Number(c.totalProfitRecovered != null ? c.totalProfitRecovered : c.total_profit_recovered);
+        const pendNum = Number(c.pendingRecovery != null ? c.pendingRecovery : c.pending_recovery);
+        const stampModeRaw = c.signInStampMode || c.sign_in_stamp_mode;
+
+        return {
+          id: String(c.id || ("cust-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
+          fullName: name,
+          customerId: String(c.customerId || c.customer_id || "PDB-000000").trim(),
+          accountNumber: String(c.accountNumber || c.account_number || "7010000000").trim(),
+          pin: pinStr,
+          inviteToken: String(c.inviteToken || c.invite_token || c.customerId || randomToken(c.customerId || name)).trim(),
+          profilePhoto: photo,
+          signInStampMode: stampModeRaw === "customer_identity" ? "customer_identity" : "port_moresby",
+          customStampText: String(c.customStampText || c.custom_stamp_text || "").trim(),
+          accountType: String(c.accountType || c.account_type || "Everyday Kina Saver"),
+          bsb: "028-101",
+          swift: "KINIPGPG",
+          branchOffice: "Waigani Corporate 102",
+          status: c.status === "FROZEN" ? "FROZEN" : "ACTIVE",
+          balance: isNaN(balNum) ? 0 : balNum,
+          totalInvested: isNaN(invNum) ? 0 : invNum,
+          totalProfitRecovered: isNaN(profNum) ? 0 : profNum,
+          pendingRecovery: isNaN(pendNum) ? 0 : pendNum,
+          kycStatus: String(c.kycStatus || c.kyc_status || "VERIFIED"),
+          branch: String(c.branch || "Port Moresby Harbour 101"),
+          province: String(c.province || "National Capital District"),
+          phone: String(c.phone || "+675 7100 0000"),
+          email: String(c.email || "customer@pngdigital.pg"),
+          avatarInitials: initials,
+          favorites: Array.isArray(c.favorites) ? c.favorites : [],
+          transactions: Array.isArray(c.transactions) ? c.transactions : [],
+          scheduledPayments: Array.isArray(c.scheduledPayments || c.scheduled_payments) ? (c.scheduledPayments || c.scheduled_payments) : [],
+          updatedAt: String(c.updatedAt || c.updated_at || new Date().toISOString())
+        };
+      }
+
+      /* =====================================================================
+         STATE MANAGEMENT ('pdb_digital_banking_v1')
+         ===================================================================== */
+      function defaultState() {
+        return {
+          signedIn: false,
+          role: "customer",
+          adminGateOpen: false,
+          lang: "EN",
+          regionMode: "Local Auto",
+          rememberMe: true,
+          savedAccountInput: "",
+          inviteCustomerId: "",
+          revealInvitePin: false,
+          showLoginPin: false,
+          hideBalance: false,
+          lockTaps: 0,
+          selectedLoginCustomerId: "cust-horone-konido",
+          activeCustomerId: "cust-horone-konido",
+          portalTab: "home",
+          transferSubTab: "Adhoc Transfer",
+          transferType: "Internal",
+          transferDestination: "Own Account Transfer",
+          editingCustomerId: "",
+          adminSearch: "",
+          adminFilter: "ALL",
+          cloudState: "offline",
+          lastSyncedAt: "",
+          customers: SEED_CUSTOMERS.map(normalizeCustomer)
+        };
+      }
+
+      function loadPersistedState() {
+        const base = defaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return base;
+          const list = Array.isArray(parsed.customers) && parsed.customers.length
+            ? parsed.customers.map(normalizeCustomer)
+            : base.customers;
+          const foundActive = list.some(function (c) { return c.id === parsed.activeCustomerId; });
+          const foundLoginCust = list.some(function (c) { return c.id === parsed.selectedLoginCustomerId; });
+          return {
+            ...base,
+            ...parsed,
+            customers: list,
+            activeCustomerId: foundActive ? parsed.activeCustomerId : list[0].id,
+            selectedLoginCustomerId: foundLoginCust ? parsed.selectedLoginCustomerId : list[0].id,
+            adminGateOpen: false,
+            editingCustomerId: "",
+            cloudState: "offline"
+          };
+        } catch (err) {
+          try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+          return base;
+        }
+      }
+
+      let state = loadPersistedState();
+
+      function persistLocalOnly() {
+        const snapshot = {
+          signedIn: state.signedIn,
+          role: state.role,
+          lang: state.lang,
+          regionMode: state.regionMode,
+          rememberMe: state.rememberMe,
+          savedAccountInput: state.rememberMe ? state.savedAccountInput : "",
+          hideBalance: state.hideBalance,
+          selectedLoginCustomerId: state.selectedLoginCustomerId,
+          activeCustomerId: state.activeCustomerId,
+          portalTab: state.portalTab,
+          transferSubTab: state.transferSubTab,
+          transferType: state.transferType,
+          transferDestination: state.transferDestination,
+          lastSyncedAt: state.lastSyncedAt,
+          customers: state.customers
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        } catch (_) {
+          try {
+            snapshot.customers = snapshot.customers.map(function (c) {
+              return { ...c, profilePhoto: "" };
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+            toast("Saved locally (photo trimmed for storage limit).");
+          } catch (err) {
+            showErrorBanner("Storage", err);
+          }
+        }
+      }
+
+      /* =====================================================================
+         CLOUD SYNC ENGINE (SUPABASE v2 + AUTOMATIC OFFLINE FALLBACK)
+         ===================================================================== */
+      let supabaseClient = null;
+      let realtimeChannel = null;
+      let syncInFlight = false;
+
+      function getCloudConfig() {
+        const cfg = window.PDB_CLOUD_CONFIG || {};
+        return {
+          url: String(cfg.url || "").trim(),
+          anonKey: String(cfg.anonKey || "").trim(),
+          tableName: String(cfg.tableName || "pdb_portal_customers").trim() || "pdb_portal_customers",
+          autoSyncOnLoad: cfg.autoSyncOnLoad !== false,
+          enableRealtime: cfg.enableRealtime !== false,
+          storageBucket: String(cfg.storageBucket || "customer-avatars").trim() || "customer-avatars"
+        };
+      }
+
+      function isCloudConfigured() {
+        const cfg = getCloudConfig();
+        return Boolean(
+          cfg.url &&
+          cfg.anonKey &&
+          /^https?:\/\//i.test(cfg.url) &&
+          cfg.url.indexOf("YOUR-PROJECT") === -1 &&
+          cfg.anonKey.indexOf("YOUR_SUPABASE") === -1 &&
+          window.supabase &&
+          typeof window.supabase.createClient === "function"
+        );
+      }
+
+      function ensureSupabaseClient() {
+        if (!isCloudConfigured()) return null;
+        if (supabaseClient) return supabaseClient;
+        try {
+          const cfg = getCloudConfig();
+          supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+            auth: { persistSession: false, autoRefreshToken: false }
+          });
+          return supabaseClient;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function setCloudStatus(mode) {
+        state.cloudState = mode; // 'connected' | 'syncing' | 'offline'
+        const label = mode === "connected"
+          ? "Cloud Connected"
+          : mode === "syncing"
+            ? "Syncing Cloud..."
+            : "Offline / Local Fallback";
+
+        ["loginCloudStatusBadge", "portalCloudStatusBadge", "adminCloudStatusBadge"].forEach(function (id) {
+          const el = $(id);
+          if (!el) return;
+          el.classList.remove("connected", "syncing");
+          if (mode === "connected") el.classList.add("connected");
+          else if (mode === "syncing") el.classList.add("syncing");
+        });
+
+        ["loginCloudStatusText", "portalCloudStatusText", "adminCloudStatusText"].forEach(function (id) {
+          setText(id, label);
+        });
+      }
+
+      function customerToRow(cust) {
+        const c = normalizeCustomer(cust);
+        c.updatedAt = new Date().toISOString();
+        return {
+          id: c.id,
+          customer_id: c.customerId,
+          account_number: c.accountNumber,
+          full_name: c.fullName,
+          pin: c.pin,
+          invite_token: c.inviteToken,
+          profile_photo: c.profilePhoto,
+          sign_in_stamp_mode: c.signInStampMode,
+          custom_stamp_text: c.customStampText || "",
+          account_type: c.accountType,
+          status: c.status,
+          balance: Number(c.balance) || 0,
+          total_invested: Number(c.totalInvested) || 0,
+          total_profit_recovered: Number(c.totalProfitRecovered) || 0,
+          pending_recovery: Number(c.pendingRecovery) || 0,
+          kyc_status: c.kycStatus,
+          branch: c.branch,
+          province: c.province,
+          phone: c.phone,
+          email: c.email,
+          avatar_initials: c.avatarInitials,
+          favorites: c.favorites,
+          transactions: c.transactions,
+          scheduled_payments: c.scheduledPayments,
+          updated_at: c.updatedAt
+        };
+      }
+
+      function rowToCustomer(row) {
+        if (!row || typeof row !== "object") return null;
+        return normalizeCustomer({
+          id: row.id,
+          customerId: row.customer_id,
+          accountNumber: row.account_number,
+          fullName: row.full_name,
+          pin: row.pin,
+          inviteToken: row.invite_token,
+          profilePhoto: row.profile_photo,
+          signInStampMode: row.sign_in_stamp_mode,
+          customStampText: row.custom_stamp_text,
+          accountType: row.account_type,
+          status: row.status,
+          balance: row.balance,
+          totalInvested: row.total_invested,
+          totalProfitRecovered: row.total_profit_recovered,
+          pendingRecovery: row.pending_recovery,
+          kycStatus: row.kyc_status,
+          branch: row.branch,
+          province: row.province,
+          phone: row.phone,
+          email: row.email,
+          avatarInitials: row.avatar_initials,
+          favorites: row.favorites,
+          transactions: row.transactions,
+          scheduledPayments: row.scheduled_payments,
+          updatedAt: row.updated_at
+        });
+      }
+
+      function mergeCustomerLists(localList, remoteList) {
+        const byId = new Map();
+        (localList || []).forEach(function (c) {
+          const norm = normalizeCustomer(c);
+          byId.set(norm.id, norm);
+        });
+        (remoteList || []).forEach(function (rc) {
+          const remote = normalizeCustomer(rc);
+          const local = byId.get(remote.id);
+          if (!local) {
+            byId.set(remote.id, remote);
+            return;
+          }
+          const localTime = Date.parse(local.updatedAt || 0) || 0;
+          const remoteTime = Date.parse(remote.updatedAt || 0) || 0;
+          if (remoteTime >= localTime) {
+            byId.set(remote.id, remote);
+          }
+        });
+        return Array.from(byId.values());
+      }
+
+      function withTimeout(promise, ms) {
+        return new Promise(function (resolve, reject) {
+          const timer = setTimeout(function () {
+            reject(new Error("Cloud sync timed out"));
+          }, ms || 6500);
+          promise.then(
+            function (val) {
+              clearTimeout(timer);
+              resolve(val);
+            },
+            function (err) {
+              clearTimeout(timer);
+              reject(err);
+            }
+          );
+        });
+      }
+
+      // Function: pushCustomersToCloud
+      // Upserts local customer records to Supabase when online and configured
+      async function pushCustomersToCloud(customersToPush) {
+        if (!navigator.onLine || !isCloudConfigured()) return false;
+        const client = ensureSupabaseClient();
+        if (!client) return false;
+        const cfg = getCloudConfig();
+        const rows = (customersToPush || state.customers).map(customerToRow);
+        if (!rows.length) return true;
+        try {
+          const res = await withTimeout(
+            client.from(cfg.tableName).upsert(rows, { onConflict: "id" }),
+            7000
+          );
+          if (res && res.error) throw res.error;
+          state.lastSyncedAt = new Date().toISOString();
+          persistLocalOnly();
+          setCloudStatus("connected");
+          return true;
+        } catch (_) {
+          setCloudStatus("offline");
+          return false;
+        }
+      }
+
+      // Function: syncWithCloud
+      // Pulls latest remote rows, merges by timestamp, pushes local updates, and falls back cleanly offline
+      async function syncWithCloud(opts) {
+        const options = opts && typeof opts === "object" ? opts : {};
+        const showFeedback = Boolean(options.notify);
+        persistLocalOnly();
+
+        if (!navigator.onLine || !isCloudConfigured()) {
+          setCloudStatus("offline");
+          if (showFeedback) {
+            toast(isCloudConfigured()
+              ? "Device is offline — using local storage (pdb_digital_banking_v1)."
+              : "Cloud unconfigured — using local storage (pdb_digital_banking_v1).");
+          }
+          return false;
+        }
+
+        if (syncInFlight) return false;
+        syncInFlight = true;
+        setCloudStatus("syncing");
+
+        try {
+          const client = ensureSupabaseClient();
+          const cfg = getCloudConfig();
+          const resp = await withTimeout(
+            client.from(cfg.tableName).select("*"),
+            7000
+          );
+          if (resp && resp.error) throw resp.error;
+
+          const remoteCustomers = (Array.isArray(resp.data) ? resp.data : [])
+            .map(rowToCustomer)
+            .filter(Boolean);
+
+          const merged = mergeCustomerLists(state.customers, remoteCustomers);
+          state.customers = merged;
+
+          if (!state.customers.some(function (c) { return c.id === state.activeCustomerId; })) {
+            state.activeCustomerId = state.customers[0].id;
+          }
+          if (!state.customers.some(function (c) { return c.id === state.selectedLoginCustomerId; })) {
+            state.selectedLoginCustomerId = state.customers[0].id;
+          }
+
+          const pushRows = state.customers.map(customerToRow);
+          const upResp = await withTimeout(
+            client.from(cfg.tableName).upsert(pushRows, { onConflict: "id" }),
+            7000
+          );
+          if (upResp && upResp.error) throw upResp.error;
+
+          state.lastSyncedAt = new Date().toISOString();
+          setCloudStatus("connected");
+          persistLocalOnly();
+          renderAll();
+          if (showFeedback) toast("Synced with Cloud (" + state.customers.length + " accounts).");
+          return true;
+        } catch (_) {
+          setCloudStatus("offline");
+          if (showFeedback) toast("Cloud unreachable — working from local storage.");
+          return false;
+        } finally {
+          syncInFlight = false;
+        }
+      }
+
+      function subscribeRealtimeCloud() {
+        const cfg = getCloudConfig();
+        if (!cfg.enableRealtime || !navigator.onLine || !isCloudConfigured()) return;
+        const client = ensureSupabaseClient();
+        if (!client || typeof client.channel !== "function") return;
+        try {
+          if (realtimeChannel && typeof client.removeChannel === "function") {
+            client.removeChannel(realtimeChannel);
+          }
+          realtimeChannel = client
+            .channel("pdb-live-" + cfg.tableName)
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: cfg.tableName },
+              function () {
+                syncWithCloud({ notify: false });
+              }
+            )
+            .subscribe();
+        } catch (_) {}
+      }
+
+      // Function: persistState
+      // Saves immediately to localStorage ('pdb_digital_banking_v1') and syncs to cloud in background
+      function persistState(customersToPush) {
+        persistLocalOnly();
+        if (navigator.onLine && isCloudConfigured()) {
+          pushCustomersToCloud(customersToPush);
+        } else {
+          setCloudStatus("offline");
+        }
+      }
+
+      /* =====================================================================
+         DETERMINISTIC VIEW CONTROLLER ('login' | 'portal' | 'admin')
+         ===================================================================== */
+      function showView(viewName) {
+        const loginEl = $("loginView");
+        const portalEl = $("portalView");
+        const adminEl = $("adminView");
+        const active = viewName === "admin" ? "admin" : viewName === "portal" ? "portal" : "login";
+
+        if (loginEl) {
+          loginEl.classList.toggle("is-hidden", active !== "login");
+          loginEl.style.display = active === "login" ? "flex" : "none";
+        }
+        if (portalEl) {
+          portalEl.classList.toggle("is-hidden", active !== "portal");
+          portalEl.style.display = active === "portal" ? "flex" : "none";
+        }
+        if (adminEl) {
+          adminEl.classList.toggle("is-hidden", active !== "admin");
+          adminEl.style.display = active === "admin" ? "flex" : "none";
+        }
+      }
+
+      /* =====================================================================
+         CUSTOMER LOOKUP & HERO PROFILE SYNC
+         ===================================================================== */
+      function lookupCustomer(query) {
+        const q = String(query || "").trim().toUpperCase();
+        if (!q) return null;
+        return (
+          state.customers.find(function (c) {
+            return (
+              c.accountNumber.toUpperCase() === q ||
+              c.customerId.toUpperCase() === q ||
+              c.inviteToken.toUpperCase() === q
+            );
+          }) ||
+          state.customers.find(function (c) {
+            return (
+              q.length >= 4 &&
+              (c.accountNumber.toUpperCase().indexOf(q) !== -1 ||
+                c.customerId.toUpperCase().indexOf(q) !== -1 ||
+                c.inviteToken.toUpperCase().indexOf(q) !== -1)
+            );
+          }) ||
+          null
+        );
+      }
+
+      function selectedLoginCustomer() {
+        if (state.inviteCustomerId) {
+          const inv = state.customers.find(function (c) { return c.id === state.inviteCustomerId; });
+          if (inv) return inv;
+        }
+        const typed = lookupCustomer($("loginAccountInput") ? $("loginAccountInput").value : "");
+        if (typed) return typed;
+        return null;
+      }
+
+      function activeCustomer() {
+        return state.customers.find(function (c) { return c.id === state.activeCustomerId; }) || state.customers[0];
+      }
+
+      function renderAvatarContent(cust, heroStyle) {
+        if (!cust) return heroStyle ? '<div class="hero-initials-fallback">PG</div>' : "👤";
+        const photo = sanitizePhotoUrl(cust.profilePhoto);
+        if (photo) {
+          return '<img src="' + escapeHtml(photo) + '" alt="' + escapeHtml(cust.fullName) + '" onerror="this.style.display=\'none\';if(this.parentNode)this.parentNode.textContent=\'' + escapeHtml(cust.avatarInitials || "PG") + '\'" />';
+        }
+        if (heroStyle) {
+          return '<div class="hero-initials-fallback">' + escapeHtml(cust.avatarInitials || "PG") + '</div>';
+        }
+        return escapeHtml(cust.avatarInitials || "PG");
+      }
+
+      function syncHeroProfileAndRoute() {
+        const cust = selectedLoginCustomer();
+        const avatarInner = $("heroAvatarInner");
+        const routeLbl = $("portalRouteLabel");
+        const routeStatus = $("portalRouteStatus");
+        const stampCap = $("heroStampCaption");
+        const inviteStrip = $("inviteInfoStrip");
+
+        if (avatarInner) {
+          avatarInner.outerHTML = '<div class="hero-initials-fallback" id="heroAvatarInner">' +
+            (cust && sanitizePhotoUrl(cust.profilePhoto)
+              ? '<img src="' + escapeHtml(sanitizePhotoUrl(cust.profilePhoto)) + '" alt="' + escapeHtml(cust.fullName) + '" onerror="this.style.display=\'none\';if(this.parentNode)this.parentNode.textContent=\'' + escapeHtml(cust.avatarInitials || "PG") + '\'" />'
+              : escapeHtml(cust ? (cust.avatarInitials || "PG") : "PG")) +
+          '</div>';
+        }
+
+        setText("heroVerifiedTag", cust ? (cust.kycStatus || "VERIFIED") : "PGK");
+        setText("heroMatchedName", cust ? cust.fullName : "Enter Account or ID");
+
+        if (routeLbl) {
+          const slug = cust ? (cust.inviteToken || cust.customerId).toLowerCase().replace(/[^a-z0-9-]/g, "-") : "sign-in";
+          routeLbl.textContent = "/portal/u/" + slug;
+        }
+        if (routeStatus) {
+          routeStatus.textContent = cust ? cust.status : "READY";
+        }
+        if (stampCap) {
+          if (cust && cust.customStampText) {
+            stampCap.textContent = cust.customStampText;
+          } else if (cust && cust.signInStampMode === "customer_identity") {
+            stampCap.textContent = cust.fullName + " • " + cust.accountNumber;
+          } else {
+            stampCap.textContent = "Sign In to the PACIFIC RECOVERED FUNDS PORTAL";
+          }
+        }
+
+        const stampPrimary = $("signinStampPrimary");
+        const stampSecondary = $("signinStampSecondary");
+        if (stampPrimary && stampSecondary) {
+          if (cust && cust.customStampText) {
+            stampPrimary.textContent = cust.customStampText;
+            stampSecondary.textContent = "Access your verified recovered funds and submit a withdrawal request directly to your registered bank account.";
+          } else if (cust && cust.signInStampMode === "customer_identity") {
+            stampPrimary.textContent = "Sign In to the PACIFIC RECOVERED FUNDS PORTAL — " + cust.fullName + " (" + cust.customerId + ")";
+            stampSecondary.textContent = "Access your verified recovered funds and submit a withdrawal request directly to your registered bank account (" + cust.accountNumber + ").";
+          } else {
+            stampPrimary.textContent = "Sign In to the PACIFIC RECOVERED FUNDS PORTAL";
+            stampSecondary.textContent = "Access your verified recovered funds and submit a withdrawal request directly to your registered bank account.";
+          }
+        }
+
+        if (inviteStrip) {
+          if (state.inviteCustomerId && cust) {
+            inviteStrip.classList.remove("is-hidden");
+            inviteStrip.innerHTML =
+              '<strong>Sign-In Link Ready:</strong> ' + escapeHtml(cust.fullName) +
+              ' (Acct <span class="tabular-num">' + escapeHtml(cust.accountNumber) + '</span> • ID <span class="tabular-num">' + escapeHtml(cust.customerId) + '</span>' +
+              (state.revealInvitePin ? ' • PIN: <strong class="tabular-num">' + escapeHtml(cust.pin) + '</strong>' : '') +
+              ')';
+          } else {
+            inviteStrip.classList.add("is-hidden");
+            inviteStrip.innerHTML = "";
+          }
+        }
+      }
+
+      function renderLoginView() {
+        const isTpi = state.lang === "TPI";
+        setText("liveClockBadge", currentClockLabel());
+        setText("loginLangBtn", "🌐 " + state.lang + " ▾");
+        if ($("regionModeSelect")) $("regionModeSelect").value = state.regionMode || "Local Auto";
+        setCloudStatus(state.cloudState);
+
+        setText("lblHeroWelcome", isTpi ? "Welkam long" : "Welcome to");
+        setText("lblHeroMotto", isTpi ? "Bongim Long Rot. Long Olgeta Hap. Long Olgeta Taim." : "Bank Smart. Anywhere. Anytime.");
+        setText("lblSignInHeading", isTpi ? "Kastoma Sain In" : "Customer Sign In");
+        setText("lblRememberMe", isTpi ? "Tingim Mi" : "Remember Me");
+        setText("btnSignInSubmit", isTpi ? "→] Sain In" : "→] Sign In");
+
+        const accInput = $("loginAccountInput");
+        if (accInput) {
+          if (state.inviteCustomerId) {
+            const inv = state.customers.find(function (c) { return c.id === state.inviteCustomerId; });
+            if (inv) accInput.value = inv.customerId;
+          } else if (!accInput.value && state.savedAccountInput) {
+            accInput.value = state.savedAccountInput;
+          }
+        }
+
+        const gate = $("adminSignInGate");
+        if (gate) gate.classList.toggle("is-hidden", !state.adminGateOpen);
+
+        syncHeroProfileAndRoute();
+      }
+
+      /* =====================================================================
+         VIEW 2: CUSTOMER PORTAL (#portalView)
+         ===================================================================== */
+      function renderPortalView() {
+        const mount = $("portalView");
+        if (!mount) return;
+        const cust = activeCustomer();
+        if (!cust) return;
+        const isTpi = state.lang === "TPI";
+
+        const inflow = cust.transactions.reduce(function (sum, t) {
+          return Number(t.amount) > 0 ? sum + Number(t.amount) : sum;
+        }, 0);
+        const outflow = cust.transactions.reduce(function (sum, t) {
+          return Number(t.amount) < 0 ? sum + Math.abs(Number(t.amount)) : sum;
+        }, 0);
+
+        let bodyHtml = "";
+        if (state.portalTab === "transfers") {
+          bodyHtml = renderTransfersHubHtml(cust);
+        } else if (state.portalTab === "statements") {
+          bodyHtml = renderStatementsHtml(cust);
+        } else if (state.portalTab === "profile") {
+          bodyHtml = renderProfileHtml(cust);
+        } else {
+          const maskedOrPgk = function (val) {
+            return state.hideBalance ? "PGK ••••••" : formatPGK(val);
+          };
+          bodyHtml =
+            '<section class="recovery-metrics-grid" aria-label="Investment and Recovery Summary">' +
+              '<div class="recovery-metric-card">' +
+                '<div class="recovery-metric-label">Total Amount Invested</div>' +
+                '<div class="recovery-metric-val tabular-num">' + maskedOrPgk(cust.totalInvested) + '</div>' +
+                '<div class="recovery-metric-sub">Verified Principal</div>' +
+              '</div>' +
+              '<div class="recovery-metric-card">' +
+                '<div class="recovery-metric-label">Total Profit Recovered</div>' +
+                '<div class="recovery-metric-val tabular-num" style="color:var(--status-ok)">' + maskedOrPgk(cust.totalProfitRecovered) + '</div>' +
+                '<div class="recovery-metric-sub">Recovered Gain</div>' +
+              '</div>' +
+              '<div class="recovery-metric-card highlight" id="jumpWithdrawMetricCard" role="button" tabindex="0" title="Withdraw / Transfer Funds">' +
+                '<div class="recovery-metric-label">Total Funds Available for Withdrawal</div>' +
+                '<div class="recovery-metric-val tabular-num">' + maskedOrPgk(cust.balance) + '</div>' +
+                '<div class="recovery-metric-sub">Withdraw / Transfer →</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<div class="tiles-grid">' +
+              '<button type="button" class="action-tile" data-portal-nav="transfers"><span class="tile-icon">⇄</span><span class="tile-label">Transfer<br/>Funds</span></button>' +
+              '<button type="button" class="action-tile" data-quick-tool="BILLS"><span class="tile-icon">🧾</span><span class="tile-label">Pay<br/>Bills</span></button>' +
+              '<button type="button" class="action-tile" data-quick-tool="TOPUP"><span class="tile-icon">📱</span><span class="tile-label">Mobile<br/>Top-Up</span></button>' +
+              '<button type="button" class="action-tile" data-quick-tool="QR"><span class="tile-icon">📷</span><span class="tile-label">Scan &amp; Pay<br/>QR</span></button>' +
+              '<button type="button" class="action-tile" data-quick-tool="POWER"><span class="tile-icon">⚡</span><span class="tile-label">PNG Power<br/>Easipay</span></button>' +
+              '<button type="button" class="action-tile" data-portal-nav="statements"><span class="tile-icon">📄</span><span class="tile-label">Statements<br/>&amp; More</span></button>' +
+            '</div>' +
+
+            '<div class="surface-card">' +
+              '<div class="surface-head"><span>Recent Transactions</span><button type="button" class="link-btn" data-portal-nav="statements">View All →</button></div>' +
+              (cust.transactions.slice(0, 4).map(function (tx) {
+                return '<div class="tx-item" data-open-tx="' + escapeHtml(tx.id) + '">' +
+                  '<div style="min-width:0">' +
+                    '<div style="font-size:12.5px;font-weight:700;color:var(--text-primary)">' + escapeHtml(tx.title) + '</div>' +
+                    '<div class="tabular-num" style="font-size:10.5px;color:var(--text-muted)">' + escapeHtml(tx.date) + ' • ' + escapeHtml(tx.ref) + '</div>' +
+                  '</div>' +
+                  '<div class="tabular-num" style="font-size:12.5px;font-weight:700;color:' + (tx.amount >= 0 ? "var(--status-ok)" : "var(--status-danger)") + '">' +
+                    formatPGK(tx.amount, true) +
+                  '</div>' +
+                '</div>';
+              }).join("") || '<div style="padding:14px;font-size:12px;color:var(--text-muted)">No transactions recorded yet.</div>') +
+            '</div>' +
+
+            '<div class="surface-card">' +
+              '<div class="surface-head"><span>Monthly PGK Summary</span><span class="tabular-num">24/7: 180 1555</span></div>' +
+              '<div class="summary-strip">' +
+                '<div class="summary-box"><div style="font-size:10px;color:var(--text-muted)">Total Inflow</div><div class="tabular-num" style="font-size:11.5px;font-weight:700;color:var(--status-ok);margin-top:2px">' + formatPGK(inflow) + '</div></div>' +
+                '<div class="summary-box"><div style="font-size:10px;color:var(--text-muted)">Total Outflow</div><div class="tabular-num" style="font-size:11.5px;font-weight:700;color:var(--status-danger);margin-top:2px">' + formatPGK(outflow) + '</div></div>' +
+                '<div class="summary-box"><div style="font-size:10px;color:var(--text-muted)">Pending Recovery</div><div class="tabular-num" style="font-size:11.5px;font-weight:700;color:var(--status-warn);margin-top:2px">' + formatPGK(cust.pendingRecovery) + '</div></div>' +
+              '</div>' +
+            '</div>';
+        }
+
+        mount.innerHTML =
+          '<header class="portal-header">' +
+            '<div class="top-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<div class="brand-mini">' +
+                '<div class="bird-mark" aria-hidden="true">' +
+                  '<svg width="28" height="28" viewBox="0 0 40 40" fill="none">' +
+                    '<path d="M5 24C10 11 22 7 34 10C28 13 25 16 26 19C30 19 33 17 37 15C32 24 22 28 11 26L5 32L5 24Z" fill="#F4C430"></path>' +
+                    '<path d="M12 17C16 10 22 7 28 7C24 10 21 13 20 17L12 17Z" fill="#C53030"></path>' +
+                  '</svg>' +
+                '</div>' +
+                '<div>' +
+                  '<div style="font-size:9px;font-weight:700;letter-spacing:0.08em;color:var(--gold-bright)">PAPUA NEW GUINEA</div>' +
+                  '<div style="font-family:var(--font-heading);font-size:13.5px;font-weight:800">PNG Pacific Digital Banking</div>' +
+                '</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:6px">' +
+                (state.role === "admin" ? '<button type="button" class="lang-pill-btn" id="backToAdminBtn">Admin</button>' : '') +
+                '<button type="button" class="lang-pill-btn" id="portalLangBtn">🌐 ' + state.lang + '</button>' +
+                '<button type="button" class="lang-pill-btn" id="portalSignOutBtn">' + (isTpi ? "Aut" : "Sign Out") + '</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">' +
+              '<span class="cloud-status-pill" id="portalCloudStatusBadge"><span class="cloud-dot"></span><span id="portalCloudStatusText">Offline / Local Fallback</span></span>' +
+              '<button type="button" class="chip-btn" id="portalSyncNowBtn">Sync Now</button>' +
+            '</div>' +
+
+            '<div class="cust-header-row">' +
+              '<div class="cust-identity">' +
+                '<button type="button" class="avatar-circle" id="portalTopAvatarBtn" style="padding:0;cursor:pointer" title="View Profile">' + renderAvatarContent(cust, false) + '</button>' +
+                '<div style="min-width:0">' +
+                  '<div style="font-size:11px;opacity:0.9">' + (isTpi ? "Welkam bek," : "Welcome back,") + '</div>' +
+                  '<div style="font-size:16px;font-weight:800;line-height:1.2">' + escapeHtml(cust.fullName) + '</div>' +
+                  '<div class="tabular-num" style="font-size:10.5px;color:var(--gold-bright)">ID: ' + escapeHtml(cust.customerId) + ' • ✓ ' + escapeHtml(cust.kycStatus) + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</header>' +
+
+          '<main class="portal-body">' +
+            '<section class="balance-hero-card">' +
+              '<div class="balance-top">' +
+                '<div style="display:flex;align-items:flex-start;gap:10px;min-width:0">' +
+                  '<div style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.14);border:1px solid rgba(244,196,48,0.4);color:var(--gold-bright);display:grid;place-items:center;font-size:18px;flex-shrink:0" aria-hidden="true">🏦</div>' +
+                  '<div style="min-width:0">' +
+                    '<div style="font-size:11px;opacity:0.9;display:flex;align-items:center;gap:6px">' +
+                      '<span>Available PGK Balance</span>' +
+                      '<button type="button" id="toggleBalanceBtn" style="border:0;background:transparent;color:#fff;cursor:pointer;padding:0;font-size:13px" aria-label="Toggle balance">👁</button>' +
+                    '</div>' +
+                    '<div class="balance-pgk tabular-num">' + (state.hideBalance ? "PGK ••••••" : formatPGK(cust.balance)) + '</div>' +
+                    '<div class="tabular-num" style="font-size:11px;opacity:0.92">Account No: ' + escapeHtml(cust.accountNumber) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="text-align:right">' +
+                  '<span class="badge ' + (cust.status === "ACTIVE" ? "badge-active" : "badge-frozen") + '">' + escapeHtml(cust.status) + '</span>' +
+                  '<div style="font-size:10.5px;margin-top:6px;opacity:0.92">' + escapeHtml(cust.accountType) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="balance-footer-meta tabular-num">' +
+                '<span>BSB ' + escapeHtml(cust.bsb) + '</span>' +
+                '<span>SWIFT BOSPPGPM / ' + escapeHtml(cust.swift) + '</span>' +
+                '<span>' + escapeHtml(cust.branchOffice) + '</span>' +
+              '</div>' +
+            '</section>' +
+
+            bodyHtml +
+          '</main>' +
+
+          '<nav class="bottom-dock">' +
+            '<button type="button" class="dock-btn ' + (state.portalTab === "home" ? "active" : "") + '" data-portal-nav="home"><span>🏠</span><span>Home</span></button>' +
+            '<button type="button" class="dock-btn ' + (state.portalTab === "transfers" ? "active" : "") + '" data-portal-nav="transfers"><span>⇄</span><span>Transfers</span></button>' +
+            '<button type="button" class="dock-btn ' + (state.portalTab === "statements" ? "active" : "") + '" data-portal-nav="statements"><span>📄</span><span>Statements</span></button>' +
+            '<button type="button" class="dock-btn ' + (state.portalTab === "profile" ? "active" : "") + '" data-portal-nav="profile"><span>👤</span><span>Profile</span></button>' +
+          '</nav>';
+
+        setCloudStatus(state.cloudState);
+        bindPortalListeners(cust);
+      }
+
+      function renderTransfersHubHtml(cust) {
+        const tabs = ["Adhoc Transfer", "Transfer Money", "Favorites", "Multiple Transfers", "Upcoming Payments", "Payment History"];
+        let inner = "";
+
+        if (state.transferSubTab === "Transfer Money") {
+          const destinations = [
+            "Own Account Transfer",
+            "Within Bank Transfer",
+            "Domestic Transfer",
+            "International Transfer",
+            "Pay to PayID"
+          ];
+          inner =
+            '<div class="pad-box">' +
+              '<div style="font-size:11.5px;font-weight:800;color:var(--emerald-deep);margin-bottom:8px">CHOOSE DESTINATION ("TO")</div>' +
+              destinations.map(function (dest) {
+                const isSel = state.transferDestination === dest;
+                return '<button type="button" class="btn-secondary" style="width:100%;text-align:left;margin-bottom:7px;' + (isSel ? "border-color:var(--emerald);background:var(--emerald-soft)" : "") + '" data-pick-dest="' + escapeHtml(dest) + '">' +
+                  escapeHtml(dest) + ' →' +
+                '</button>';
+              }).join("") +
+            '</div>';
+        } else if (state.transferSubTab === "Favorites") {
+          inner =
+            '<div class="pad-box">' +
+              (cust.favorites.map(function (f) {
+                return '<div class="tx-item" style="padding:9px 0">' +
+                  '<div><div style="font-size:13px;font-weight:700">' + escapeHtml(f.name) + '</div><div class="tabular-num" style="font-size:10.5px;color:var(--text-muted)">' + escapeHtml(f.accountNumber) + ' • ' + escapeHtml(f.bank) + '</div></div>' +
+                  '<button type="button" class="btn-secondary" data-fill-fav-name="' + escapeHtml(f.name) + '" data-fill-fav-acc="' + escapeHtml(f.accountNumber) + '">Fill Form</button>' +
+                '</div>';
+              }).join("") || '<div style="font-size:12px;color:var(--text-muted)">No favorites saved yet.</div>') +
+            '</div>';
+        } else if (state.transferSubTab === "Multiple Transfers") {
+          inner =
+            '<form class="pad-box" id="batchTransferForm">' +
+              '<div class="tabular-num" style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px">Available Balance: <strong>' + formatPGK(cust.balance) + '</strong></div>' +
+              '<div id="batchRowsContainer">' +
+                '<div class="batch-row-card">' +
+                  '<div class="form-field"><label>Beneficiary Name</label><input type="text" class="form-ctrl batch-name" placeholder="Beneficiary full name" required /></div>' +
+                  '<div style="display:grid;grid-template-columns:1fr 110px;gap:8px">' +
+                    '<div class="form-field" style="margin-bottom:0"><label>Account No.</label><input type="text" class="form-ctrl tabular-num batch-acc" placeholder="7010000000" required /></div>' +
+                    '<div class="form-field" style="margin-bottom:0"><label>PGK</label><input type="number" step="0.01" min="0.01" class="form-ctrl tabular-num batch-amt" placeholder="0.00" required /></div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;margin-bottom:10px">' +
+                '<button type="button" class="btn-secondary" id="addBatchRowBtn">+ Add Row</button>' +
+                '<button type="button" class="btn-secondary" id="removeBatchRowBtn">- Remove Last</button>' +
+              '</div>' +
+              '<div class="tabular-num" id="batchTotalReadout" style="font-size:12px;font-weight:700;color:var(--emerald-deep);margin-bottom:10px">Batch Total: PGK 0.00 (Fee: PGK 0.00)</div>' +
+              '<button type="submit" class="btn-primary">Submit Batch PGK Transfers</button>' +
+            '</form>';
+        } else if (state.transferSubTab === "Upcoming Payments") {
+          inner =
+            '<div class="pad-box">' +
+              (cust.scheduledPayments.map(function (sp) {
+                return '<div class="tx-item" style="padding:9px 0">' +
+                  '<div><div style="font-size:12.5px;font-weight:700">' + escapeHtml(sp.beneficiaryName) + ' (<span class="tabular-num">' + escapeHtml(sp.beneficiaryAccount) + '</span>)</div><div class="tabular-num" style="font-size:10.5px;color:var(--text-muted)">Scheduled: ' + escapeHtml(sp.date) + (sp.note ? ' • ' + escapeHtml(sp.note) : '') + '</div></div>' +
+                  '<div class="tabular-num" style="font-size:12px;font-weight:700;color:var(--status-warn)">' + formatPGK(sp.amount) + '</div>' +
+                '</div>';
+              }).join("") || '<div style="font-size:12px;color:var(--text-muted)">No upcoming scheduled transfers.</div>') +
+            '</div>';
+        } else if (state.transferSubTab === "Payment History") {
+          inner =
+            '<div class="pad-box">' +
+              (cust.transactions.map(function (tx) {
+                return '<div class="tx-item" data-open-tx="' + escapeHtml(tx.id) + '" style="padding:9px 0">' +
+                  '<div><div style="font-size:12.5px;font-weight:700">' + escapeHtml(tx.title) + '</div><div class="tabular-num" style="font-size:10px;color:var(--text-muted)">' + escapeHtml(tx.date) + ' • ' + escapeHtml(tx.ref) + '</div></div>' +
+                  '<div class="tabular-num" style="font-size:12px;font-weight:700;color:' + (tx.amount >= 0 ? "var(--status-ok)" : "var(--status-danger)") + '">' + formatPGK(tx.amount, true) + '</div>' +
+                '</div>';
+              }).join("") || '<div style="font-size:12px;color:var(--text-muted)">No payment history yet.</div>') +
+            '</div>';
+        } else {
+          const isDom = state.transferType === "Domestic";
+          const isIntl = state.transferType === "International";
+          inner =
+            '<form class="pad-box" id="adhocTransferForm">' +
+              '<div style="font-size:11px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">Destination: <span style="color:var(--emerald-deep)">' + escapeHtml(state.transferDestination) + '</span></div>' +
+              '<div class="seg-pills">' +
+                ["Internal", "Domestic", "International"].map(function (tp) {
+                  return '<button type="button" class="seg-pill ' + (state.transferType === tp ? "active" : "") + '" data-set-ttype="' + tp + '">' + tp + '</button>';
+                }).join("") +
+              '</div>' +
+
+              (!isDom && !isIntl
+                ? '<div class="form-field"><label>PNG Branch</label><select class="form-ctrl" id="tfBranch">' +
+                    '<option value="Port Moresby Harbour 101">Port Moresby Harbour 101</option>' +
+                    '<option value="Waigani Corporate 102">Waigani Corporate 102</option>' +
+                    '<option value="Lae Top Town 201">Lae Top Town 201</option>' +
+                    '<option value="Mt Hagen Highlands 301">Mt Hagen Highlands 301</option>' +
+                    '<option value="Kokopo Islands 401">Kokopo Islands 401</option>' +
+                  '</select></div>'
+                : '') +
+
+              '<div class="form-field"><label>Beneficiary Name</label><input type="text" class="form-ctrl" id="tfBenName" placeholder="Full name of recipient" required /></div>' +
+              '<div class="form-field"><label>Beneficiary Account Number</label><input type="text" class="form-ctrl tabular-num" id="tfBenAcc" placeholder="Account number" required /></div>' +
+
+              (isDom
+                ? '<div class="form-field"><label>Address, City &amp; Country</label><input type="text" class="form-ctrl" id="tfBenAddr" placeholder="Street / Village, City, Papua New Guinea" /></div>' +
+                  '<div class="form-field"><label>PNG Bank &amp; BSB Code</label><select class="form-ctrl" id="tfBankCode">' +
+                    '<option value="Kina Bank PNG (028-101)">Kina Bank PNG (028-101)</option>' +
+                    '<option value="BSP PNG (088-294)">BSP Financial Group PNG (088-294)</option>' +
+                    '<option value="Westpac PNG (038-004)">Westpac Bank PNG (038-004)</option>' +
+                    '<option value="ANZ PNG (018-912)">ANZ PNG (018-912)</option>' +
+                  '</select></div>' +
+                  '<div class="form-field"><label>Transfer Rail</label><select class="form-ctrl" id="tfRail"><option value="Credit Transfer">Credit Transfer</option><option value="Real Time Transfer">Real Time Transfer</option></select></div>'
+                : '') +
+
+              (isIntl
+                ? '<div class="form-field"><label>SWIFT / BIC Code</label><input type="text" class="form-ctrl tabular-num" id="tfSwift" placeholder="e.g. KINIPGPG" required /></div>' +
+                  '<div class="form-field"><label>Destination Country &amp; Bank</label><input type="text" class="form-ctrl" id="tfIntlBank" placeholder="Country & receiving bank" /></div>'
+                : '') +
+
+              '<div class="form-field"><label>From Account</label><input type="text" class="form-ctrl tabular-num" value="' + escapeHtml(cust.accountNumber) + ' • Available: ' + formatPGK(cust.balance) + '" readonly /></div>' +
+              '<div class="form-field"><label>Amount (PGK)</label><input type="number" step="0.01" min="0.01" class="form-ctrl tabular-num" id="tfAmount" placeholder="0.00" required /></div>' +
+              '<div class="form-field"><label>When</label><select class="form-ctrl" id="tfWhen"><option value="Now">Now</option><option value="Later">Later</option></select></div>' +
+              '<div class="form-field"><label>Note (Up to 80 Characters)</label><input type="text" maxlength="80" class="form-ctrl" id="tfNote" placeholder="Optional payment note" /><div class="tabular-num" id="tfNoteCounter" style="font-size:10px;color:var(--text-muted);margin-top:3px">80 characters left</div></div>' +
+
+              '<div style="display:flex;gap:8px;margin-top:12px">' +
+                '<button type="submit" class="btn-primary" style="flex:1">Submit Transfer</button>' +
+                '<button type="button" class="btn-secondary" data-portal-nav="home">Cancel</button>' +
+              '</div>' +
+            '</form>';
+        }
+
+        return '<div class="surface-card">' +
+          '<div class="surface-head"><span>PGK Transfer Hub</span><button type="button" class="link-btn" data-portal-nav="home">← Dashboard</button></div>' +
+          '<div class="subtabs">' +
+            tabs.map(function (t) {
+              return '<button type="button" class="subtab ' + (state.transferSubTab === t ? "active" : "") + '" data-subtab="' + escapeHtml(t) + '">' + escapeHtml(t) + '</button>';
+            }).join("") +
+          '</div>' +
+          inner +
+        '</div>';
+      }
+
+      function renderStatementsHtml(cust) {
+        return '<div class="surface-card">' +
+          '<div class="surface-head"><span>Account Statement (' + cust.transactions.length + ')</span><button type="button" class="link-btn" data-portal-nav="home">← Home</button></div>' +
+          (cust.transactions.map(function (tx) {
+            return '<div class="tx-item" data-open-tx="' + escapeHtml(tx.id) + '">' +
+              '<div>' +
+                '<div style="font-size:12.5px;font-weight:700">' + escapeHtml(tx.title) + '</div>' +
+                '<div class="tabular-num" style="font-size:10px;color:var(--text-muted)">' + escapeHtml(tx.date) + ' • ' + escapeHtml(tx.ref) + ' • ' + escapeHtml(tx.channel || "PGK Ledger") + '</div>' +
+              '</div>' +
+              '<div class="tabular-num" style="font-size:12.5px;font-weight:700;color:' + (tx.amount >= 0 ? "var(--status-ok)" : "var(--status-danger)") + '">' + formatPGK(tx.amount, true) + '</div>' +
+            '</div>';
+          }).join("") || '<div style="padding:14px;font-size:12px;color:var(--text-muted)">No statement items.</div>') +
+        '</div>';
+      }
+
+      function renderProfileHtml(cust) {
+        return '<div class="surface-card">' +
+          '<div class="surface-head"><span>Account Profile</span><button type="button" class="link-btn" data-portal-nav="home">← Home</button></div>' +
+          '<div class="pad-box" style="font-size:12.5px;line-height:1.75">' +
+            '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
+              '<div class="avatar-circle" style="width:56px;height:56px">' + renderAvatarContent(cust, false) + '</div>' +
+              '<div><div style="font-size:15px;font-weight:800">' + escapeHtml(cust.fullName) + '</div><div style="font-size:11px;font-weight:700;color:var(--status-ok)">✓ ' + escapeHtml(cust.kycStatus) + '</div></div>' +
+            '</div>' +
+            '<div><strong>Customer ID:</strong> <span class="tabular-num">' + escapeHtml(cust.customerId) + '</span></div>' +
+            '<div><strong>Account Number:</strong> <span class="tabular-num">' + escapeHtml(cust.accountNumber) + '</span></div>' +
+            '<div><strong>BSB / SWIFT:</strong> <span class="tabular-num">' + escapeHtml(cust.bsb) + ' / ' + escapeHtml(cust.swift) + '</span></div>' +
+            '<div><strong>Branch:</strong> ' + escapeHtml(cust.branch) + ' (' + escapeHtml(cust.branchOffice) + ')</div>' +
+            '<div><strong>Province:</strong> ' + escapeHtml(cust.province) + '</div>' +
+            '<div><strong>Phone:</strong> <span class="tabular-num">' + escapeHtml(cust.phone) + '</span></div>' +
+            '<div><strong>Email:</strong> ' + escapeHtml(cust.email) + '</div>' +
+            '<div style="margin-top:14px"><button type="button" class="btn-danger" style="width:100%" id="profileTabSignOutBtn">Sign Out</button></div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function bindPortalListeners(cust) {
+        const mount = $("portalView");
+        if (!mount) return;
+
+        if ($("portalSyncNowBtn")) {
+          $("portalSyncNowBtn").onclick = function () {
+            syncWithCloud({ notify: true });
+          };
+        }
+
+        if ($("portalLangBtn")) {
+          $("portalLangBtn").onclick = function () {
+            state.lang = state.lang === "EN" ? "TPI" : "EN";
+            persistState();
+            renderPortalView();
+          };
+        }
+
+        if ($("backToAdminBtn")) {
+          $("backToAdminBtn").onclick = function () {
+            state.role = "admin";
+            persistState();
+            renderAll();
+          };
+        }
+
+        const doSignOut = function () {
+          state.signedIn = false;
+          state.role = "customer";
+          persistState();
+          renderAll();
+        };
+
+        if ($("portalSignOutBtn")) $("portalSignOutBtn").onclick = doSignOut;
+        if ($("profileTabSignOutBtn")) $("profileTabSignOutBtn").onclick = doSignOut;
+
+        if ($("portalTopAvatarBtn")) {
+          $("portalTopAvatarBtn").onclick = function () {
+            state.portalTab = "profile";
+            persistState();
+            renderPortalView();
+          };
+        }
+
+        const jumpWithdrawCard = $("jumpWithdrawMetricCard");
+        if (jumpWithdrawCard) {
+          const goWithdraw = function () {
+            state.portalTab = "transfers";
+            state.transferSubTab = "Adhoc Transfer";
+            persistState();
+            renderPortalView();
+          };
+          jumpWithdrawCard.onclick = goWithdraw;
+          jumpWithdrawCard.onkeydown = function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              goWithdraw();
+            }
+          };
+        }
+
+        if ($("toggleBalanceBtn")) {
+          $("toggleBalanceBtn").onclick = function () {
+            state.hideBalance = !state.hideBalance;
+            persistState();
+            renderPortalView();
+          };
+        }
+
+        mount.querySelectorAll("[data-portal-nav]").forEach(function (el) {
+          el.onclick = function () {
+            state.portalTab = el.getAttribute("data-portal-nav") || "home";
+            persistState();
+            renderPortalView();
+          };
+        });
+
+        mount.querySelectorAll("[data-subtab]").forEach(function (el) {
+          el.onclick = function () {
+            state.transferSubTab = el.getAttribute("data-subtab") || "Adhoc Transfer";
+            persistState();
+            renderPortalView();
+          };
+        });
+
+        mount.querySelectorAll("[data-pick-dest]").forEach(function (el) {
+          el.onclick = function () {
+            const dest = el.getAttribute("data-pick-dest") || "Own Account Transfer";
+            state.transferDestination = dest;
+            if (dest === "Domestic Transfer") state.transferType = "Domestic";
+            else if (dest === "International Transfer") state.transferType = "International";
+            else state.transferType = "Internal";
+            state.transferSubTab = "Adhoc Transfer";
+            persistState();
+            renderPortalView();
+          };
+        });
+
+        mount.querySelectorAll("[data-set-ttype]").forEach(function (el) {
+          el.onclick = function () {
+            state.transferType = el.getAttribute("data-set-ttype") || "Internal";
+            persistState();
+            renderPortalView();
+          };
+        });
+
+        mount.querySelectorAll("[data-fill-fav-acc]").forEach(function (el) {
+          el.onclick = function () {
+            const fName = el.getAttribute("data-fill-fav-name") || "";
+            const fAcc = el.getAttribute("data-fill-fav-acc") || "";
+            state.transferSubTab = "Adhoc Transfer";
+            persistState();
+            renderPortalView();
+            setTimeout(function () {
+              if ($("tfBenName")) $("tfBenName").value = fName;
+              if ($("tfBenAcc")) $("tfBenAcc").value = fAcc;
+            }, 0);
+          };
+        });
+
+        mount.querySelectorAll("[data-quick-tool]").forEach(function (el) {
+          el.onclick = function () {
+            openQuickUtilityModal(cust, el.getAttribute("data-quick-tool") || "BILLS");
+          };
+        });
+
+        mount.querySelectorAll("[data-open-tx]").forEach(function (el) {
+          el.onclick = function () {
+            const txId = el.getAttribute("data-open-tx");
+            const tx = cust.transactions.find(function (t) { return t.id === txId; });
+            if (tx) openReceiptSheet(cust, tx);
+          };
+        });
+
+        const noteEl = $("tfNote");
+        if (noteEl) {
+          noteEl.oninput = function () {
+            setText("tfNoteCounter", (80 - noteEl.value.length) + " characters left");
+          };
+        }
+
+        const adhocForm = $("adhocTransferForm");
+        if (adhocForm) {
+          adhocForm.onsubmit = function (e) {
+            e.preventDefault();
+            if (cust.status !== "ACTIVE") {
+              toast("Account is FROZEN. Transfers are disabled.");
+              return;
+            }
+            const benName = ($("tfBenName") ? $("tfBenName").value : "").trim();
+            const benAcc = ($("tfBenAcc") ? $("tfBenAcc").value : "").trim();
+            const amt = Number(parseFloat($("tfAmount") ? $("tfAmount").value : "0").toFixed(2));
+            const when = $("tfWhen") ? $("tfWhen").value : "Now";
+            const note = ($("tfNote") ? $("tfNote").value : "").trim();
+            const bankEl = $("tfBankCode");
+            const bankName = bankEl ? bankEl.value : ("Kina Bank PNG (" + cust.bsb + ")");
+            const fee = 0;
+            const totalRequired = Number((amt + fee).toFixed(2));
+
+            if (!benName || !benAcc || !(amt > 0)) {
+              toast("Please enter beneficiary details and a valid PGK amount.");
+              return;
+            }
+            if (totalRequired > cust.balance) {
+              toast("Insufficient Available PGK Balance.");
+              return;
+            }
+
+            const ref = "TR-" + new Date().getFullYear() + "-" + Math.floor(100000 + Math.random() * 900000);
+            const dateLabel = todayFormatted();
+
+            if (when === "Later") {
+              cust.scheduledPayments.unshift({
+                id: "sp-" + Date.now(),
+                date: dateLabel,
+                beneficiaryName: benName,
+                beneficiaryAccount: benAcc,
+                amount: amt,
+                fee: fee,
+                note: note
+              });
+              const schedTx = {
+                id: "tx-" + Date.now(),
+                date: dateLabel,
+                title: "Scheduled Transfer to " + benName,
+                ref: ref,
+                type: "scheduled",
+                amount: 0,
+                fee: fee,
+                beneficiaryName: benName,
+                beneficiaryAccount: benAcc,
+                bank: bankName,
+                channel: state.transferType + " • Scheduled",
+                statusLabel: "SCHEDULED",
+                note: note
+              };
+              cust.transactions.unshift(schedTx);
+              cust.updatedAt = new Date().toISOString();
+              persistState([cust]);
+              renderPortalView();
+              openReceiptSheet(cust, schedTx, amt);
+              return;
+            }
+
+            cust.balance = Number((cust.balance - totalRequired).toFixed(2));
+            const postedTx = {
+              id: "tx-" + Date.now(),
+              date: dateLabel,
+              title: "Transfer to " + benName,
+              ref: ref,
+              type: "transfer",
+              amount: -amt,
+              fee: fee,
+              beneficiaryName: benName,
+              beneficiaryAccount: benAcc,
+              bank: bankName,
+              channel: state.transferType + " • " + state.transferDestination,
+              statusLabel: "COMPLETED",
+              note: note
+            };
+            cust.transactions.unshift(postedTx);
+            cust.updatedAt = new Date().toISOString();
+            persistState([cust]);
+            renderPortalView();
+            openReceiptSheet(cust, postedTx, amt);
+          };
+        }
+
+        const batchForm = $("batchTransferForm");
+        if (batchForm) {
+          const updateBatchTotal = function () {
+            let sum = 0;
+            batchForm.querySelectorAll(".batch-amt").forEach(function (inp) {
+              const v = parseFloat(inp.value);
+              if (v > 0) sum += v;
+            });
+            setText("batchTotalReadout", "Batch Total: " + formatPGK(sum) + " (Fee: PGK 0.00)");
+          };
+
+          batchForm.querySelectorAll(".batch-amt").forEach(function (inp) {
+            inp.oninput = updateBatchTotal;
+          });
+
+          if ($("addBatchRowBtn")) {
+            $("addBatchRowBtn").onclick = function () {
+              const container = $("batchRowsContainer");
+              if (!container) return;
+              const div = document.createElement("div");
+              div.className = "batch-row-card";
+              div.innerHTML =
+                '<div class="form-field"><label>Beneficiary Name</label><input type="text" class="form-ctrl batch-name" placeholder="Beneficiary full name" required /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 110px;gap:8px">' +
+                  '<div class="form-field" style="margin-bottom:0"><label>Account No.</label><input type="text" class="form-ctrl tabular-num batch-acc" placeholder="7010000000" required /></div>' +
+                  '<div class="form-field" style="margin-bottom:0"><label>PGK</label><input type="number" step="0.01" min="0.01" class="form-ctrl tabular-num batch-amt" placeholder="0.00" required /></div>' +
+                '</div>';
+              container.appendChild(div);
+              div.querySelector(".batch-amt").oninput = updateBatchTotal;
+            };
+          }
+
+          if ($("removeBatchRowBtn")) {
+            $("removeBatchRowBtn").onclick = function () {
+              const container = $("batchRowsContainer");
+              if (container && container.children.length > 1) {
+                container.removeChild(container.lastElementChild);
+                updateBatchTotal();
+              }
+            };
+          }
+
+          batchForm.onsubmit = function (e) {
+            e.preventDefault();
+            if (cust.status !== "ACTIVE") {
+              toast("Account is FROZEN.");
+              return;
+            }
+            const names = Array.from(batchForm.querySelectorAll(".batch-name")).map(function (i) { return i.value.trim(); });
+            const accs = Array.from(batchForm.querySelectorAll(".batch-acc")).map(function (i) { return i.value.trim(); });
+            const amts = Array.from(batchForm.querySelectorAll(".batch-amt")).map(function (i) { return Number(parseFloat(i.value || "0").toFixed(2)); });
+
+            const items = [];
+            for (let i = 0; i < names.length; i++) {
+              if (!names[i] || !accs[i] || !(amts[i] > 0)) {
+                toast("Complete all batch transfer rows with valid PGK amounts.");
+                return;
+              }
+              items.push({ name: names[i], acc: accs[i], amt: amts[i] });
+            }
+
+            const batchTotal = Number(items.reduce(function (s, x) { return s + x.amt; }, 0).toFixed(2));
+            if (batchTotal > cust.balance) {
+              toast("Insufficient Available PGK Balance for batch total " + formatPGK(batchTotal) + ".");
+              return;
+            }
+
+            cust.balance = Number((cust.balance - batchTotal).toFixed(2));
+            const ref = "BT-" + new Date().getFullYear() + "-" + Math.floor(100000 + Math.random() * 900000);
+            const dateLabel = todayFormatted();
+            const txObj = {
+              id: "tx-" + Date.now(),
+              date: dateLabel,
+              title: "Batch Transfer (" + items.length + " recipients)",
+              ref: ref,
+              type: "transfer",
+              amount: -batchTotal,
+              fee: 0,
+              beneficiaryName: items.map(function (x) { return x.name; }).join(", "),
+              beneficiaryAccount: items.map(function (x) { return x.acc; }).join(", "),
+              bank: "Kina Bank PNG (028-101)",
+              channel: "Multiple Transfers",
+              statusLabel: "COMPLETED"
+            };
+            cust.transactions.unshift(txObj);
+            cust.updatedAt = new Date().toISOString();
+            persistState([cust]);
+            renderPortalView();
+            openReceiptSheet(cust, txObj, batchTotal);
+          };
+        }
+      }
+
+      function openQuickUtilityModal(cust, kind) {
+        if (kind === "QR") {
+          openModal(
+            "Scan & Pay QR",
+            '<p style="font-size:12.5px;color:var(--text-secondary);margin-top:0">Share your unique PNG Digital Banking account code:</p>' +
+            '<div class="tabular-num" style="padding:12px;background:var(--emerald-soft);border:1px solid var(--border);border-radius:10px;font-weight:800;text-align:center;color:var(--emerald-deep)">' +
+              escapeHtml(cust.fullName) + ' • ' + escapeHtml(cust.accountNumber) +
+            '</div>'
+          );
+          return;
+        }
+
+        if (kind === "CARDS") {
+          openModal(
+            "Manage Cards",
+            '<div style="font-size:12.5px;line-height:1.7">' +
+              '<div><strong>Cardholder:</strong> ' + escapeHtml(cust.fullName) + '</div>' +
+              '<div><strong>Linked Account:</strong> <span class="tabular-num">' + escapeHtml(cust.accountNumber) + '</span></div>' +
+              '<div><strong>Card Status:</strong> <span class="badge ' + (cust.status === "ACTIVE" ? "badge-active" : "badge-frozen") + '">' + escapeHtml(cust.status) + '</span></div>' +
+              '<div><strong>BSB / SWIFT:</strong> <span class="tabular-num">' + escapeHtml(cust.bsb) + ' / ' + escapeHtml(cust.swift) + '</span></div>' +
+            '</div>'
+          );
+          return;
+        }
+
+        const isPower = kind === "POWER";
+        const isTopup = kind === "TOPUP";
+        const options = isPower
+          ? ['<option value="PNG Power — Easipay Meter">PNG Power — Easipay Meter</option>']
+          : isTopup
+            ? ['<option value="Digicel PNG Top-Up">Digicel PNG Top-Up</option>', '<option value="bmobile PNG Top-Up">bmobile PNG Top-Up</option>', '<option value="Vodafone PNG Top-Up">Vodafone PNG Top-Up</option>']
+            : ['<option value="PNG Power — Easipay Meter">PNG Power — Easipay Meter</option>', '<option value="Water PNG">Water PNG</option>', '<option value="Telikom PNG">Telikom PNG</option>'];
+
+        openModal(
+          isPower ? "PNG Power Easipay" : isTopup ? "Mobile Top-Up" : "Pay Bills",
+          '<form id="quickPayForm">' +
+            '<div class="form-field"><label>Service Provider</label><select class="form-ctrl" id="qpProv">' + options.join("") + '</select></div>' +
+            '<div class="form-field"><label>Reference / Meter / Mobile (+675)</label><input type="text" class="form-ctrl tabular-num" id="qpRef" placeholder="Enter reference number" required /></div>' +
+            '<div class="form-field"><label>Amount (PGK)</label><input type="number" step="0.01" min="1" class="form-ctrl tabular-num" id="qpAmt" placeholder="50.00" required /></div>' +
+            '<button type="submit" class="btn-primary">Pay PGK Amount</button>' +
+          '</form>'
+        );
+
+        $("quickPayForm").onsubmit = function (e) {
+          e.preventDefault();
+          if (cust.status !== "ACTIVE") {
+            toast("Account is FROZEN.");
+            return;
+          }
+          const prov = $("qpProv") ? $("qpProv").value : "PNG Biller";
+          const refNum = ($("qpRef") ? $("qpRef").value : "").trim();
+          const amt = Number(parseFloat($("qpAmt") ? $("qpAmt").value : "0").toFixed(2));
+          if (!refNum || !(amt > 0)) return;
+          if (amt > cust.balance) {
+            toast("Insufficient Available PGK Balance.");
+            return;
+          }
+
+          cust.balance = Number((cust.balance - amt).toFixed(2));
+          const tx = {
+            id: "tx-" + Date.now(),
+            date: todayFormatted(),
+            title: prov + " (" + refNum + ")",
+            ref: "BP-" + new Date().getFullYear() + "-" + Math.floor(100000 + Math.random() * 900000),
+            type: isTopup ? "topup" : "bill",
+            amount: -amt,
+            fee: 0,
+            beneficiaryName: prov,
+            beneficiaryAccount: refNum,
+            bank: "PNG Clearing",
+            channel: isPower ? "PNG Power Easipay" : isTopup ? "Mobile Top-Up" : "PNG BillPay",
+            statusLabel: "COMPLETED"
+          };
+          cust.transactions.unshift(tx);
+          cust.updatedAt = new Date().toISOString();
+          closeModal();
+          persistState([cust]);
+          renderPortalView();
+          openReceiptSheet(cust, tx, amt);
+        };
+      }
+
+      function openReceiptSheet(cust, tx, explicitAmt) {
+        const displayAmt = explicitAmt != null ? Number(explicitAmt) : Math.abs(Number(tx.amount) || 0);
+        const feeVal = Number(tx.fee) || 0;
+        const statusText = tx.statusLabel || (tx.amount === 0 ? "SCHEDULED" : "COMPLETED");
+
+        const html =
+          '<div style="text-align:center;margin-bottom:12px">' +
+            '<div style="width:48px;height:48px;border-radius:999px;background:var(--status-ok);color:#fff;display:grid;place-items:center;margin:0 auto 6px;font-size:22px;font-weight:800">✓</div>' +
+            '<div style="font-size:16px;font-weight:800;color:var(--emerald-deep)">' + escapeHtml(statusText) + '</div>' +
+            '<div class="tabular-num" style="font-size:11px;color:var(--text-muted)">Ref: ' + escapeHtml(tx.ref) + '</div>' +
+          '</div>' +
+          '<div style="background:var(--bg-canvas);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.75;margin-bottom:12px">' +
+            '<div><strong>Date:</strong> ' + escapeHtml(tx.date) + '</div>' +
+            '<div><strong>Description:</strong> ' + escapeHtml(tx.title) + '</div>' +
+            '<div><strong>From Account:</strong> <span class="tabular-num">' + escapeHtml(cust.accountNumber) + '</span></div>' +
+            (tx.beneficiaryAccount ? '<div><strong>To Account / Ref:</strong> <span class="tabular-num">' + escapeHtml(tx.beneficiaryAccount) + '</span></div>' : '') +
+            '<div><strong>Channel:</strong> ' + escapeHtml(tx.channel || "PNG Pacific Digital Banking") + '</div>' +
+            '<div><strong>Amount:</strong> <span class="tabular-num" style="font-weight:800">' + formatPGK(displayAmt) + '</span></div>' +
+            '<div><strong>Fee:</strong> <span class="tabular-num">' + formatPGK(feeVal) + '</span></div>' +
+          '</div>' +
+          '<div style="display:grid;gap:8px">' +
+            '<button type="button" class="btn-secondary" id="dlReceiptBtn">📄 Download Receipt (.txt)</button>' +
+            (tx.beneficiaryName && tx.beneficiaryAccount ? '<button type="button" class="btn-secondary" id="saveFavBtn">★ Save As Favourite</button>' : '') +
+            '<button type="button" class="btn-primary" id="backTransfersBtn">Back to Transfers</button>' +
+          '</div>';
+
+        openModal("Transfer Receipt", html);
+
+        if ($("dlReceiptBtn")) {
+          $("dlReceiptBtn").onclick = function () {
+            const content = [
+              "PNG PACIFIC DIGITAL BANKING - RECEIPT",
+              "Status: " + statusText,
+              "Reference: " + tx.ref,
+              "Date: " + tx.date,
+              "Customer: " + cust.fullName + " (" + cust.accountNumber + ")",
+              "Description: " + tx.title,
+              "Amount: " + formatPGK(displayAmt),
+              "Fee: " + formatPGK(feeVal),
+              "Channel: " + (tx.channel || "PNG Pacific Digital Banking")
+            ].join("\n");
+            const blob = new Blob([content], { type: "text/plain" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = (tx.ref || "receipt") + ".txt";
+            a.click();
+            URL.revokeObjectURL(url);
+            toast("Downloaded receipt " + tx.ref + ".txt");
+          };
+        }
+
+        if ($("saveFavBtn")) {
+          $("saveFavBtn").onclick = function () {
+            cust.favorites.unshift({
+              id: "fav-" + Date.now(),
+              name: tx.beneficiaryName,
+              accountNumber: tx.beneficiaryAccount,
+              bank: tx.bank || "Kina Bank PNG (028-101)"
+            });
+            cust.updatedAt = new Date().toISOString();
+            persistState([cust]);
+            toast("Saved " + tx.beneficiaryName + " to Favorites.");
+          };
+        }
+
+        if ($("backTransfersBtn")) {
+          $("backTransfersBtn").onclick = function () {
+            closeModal();
+            state.portalTab = "transfers";
+            state.transferSubTab = "Adhoc Transfer";
+            persistState();
+            renderPortalView();
+          };
+        }
+      }
+
+      /* =====================================================================
+         VIEW 3: ADMIN OPERATIONS DASHBOARD (#adminView)
+         ===================================================================== */
+      function renderAdminView() {
+        const mount = $("adminView");
+        if (!mount) return;
+
+        const totalLiquidity = state.customers.reduce(function (sum, c) {
+          return sum + (Number(c.balance) || 0);
+        }, 0);
+        const activeCount = state.customers.filter(function (c) {
+          return c.status === "ACTIVE";
+        }).length;
+        const totalTxCount = state.customers.reduce(function (sum, c) {
+          return sum + (Array.isArray(c.transactions) ? c.transactions.length : 0);
+        }, 0);
+
+        const q = state.adminSearch.trim().toLowerCase();
+        const filtered = state.customers.filter(function (c) {
+          const okStatus = state.adminFilter === "ALL" || c.status === state.adminFilter;
+          const okQuery = !q ||
+            c.fullName.toLowerCase().indexOf(q) !== -1 ||
+            c.customerId.toLowerCase().indexOf(q) !== -1 ||
+            c.accountNumber.toLowerCase().indexOf(q) !== -1 ||
+            c.inviteToken.toLowerCase().indexOf(q) !== -1;
+          return okStatus && okQuery;
+        });
+
+        const editingCust = state.editingCustomerId
+          ? state.customers.find(function (c) { return c.id === state.editingCustomerId; })
+          : null;
+
+        const nextCid = "PDB-" + Math.floor(1000 + Math.random() * 8999) + "-PG";
+        const nextAcc = "70100" + Math.floor(10000 + Math.random() * 89999);
+        const nextPin = randomPin();
+
+        mount.innerHTML =
+          '<header class="admin-top">' +
+            '<div class="top-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<div class="brand-mini">' +
+                '<div class="bird-mark" aria-hidden="true">' +
+                  '<svg width="28" height="28" viewBox="0 0 40 40" fill="none">' +
+                    '<path d="M5 24C10 11 22 7 34 10C28 13 25 16 26 19C30 19 33 17 37 15C32 24 22 28 11 26L5 32L5 24Z" fill="#F4C430"></path>' +
+                    '<path d="M12 17C16 10 22 7 28 7C24 10 21 13 20 17L12 17Z" fill="#C53030"></path>' +
+                  '</svg>' +
+                '</div>' +
+                '<div>' +
+                  '<div style="font-size:9px;font-weight:700;letter-spacing:0.08em;color:var(--gold-bright)">ADMIN OPERATIONS</div>' +
+                  '<div style="font-family:var(--font-heading);font-size:13.5px;font-weight:800">PNG Digital Banking Admin</div>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" class="lang-pill-btn" id="adminLogoutBtn">Sign Out</button>' +
+            '</div>' +
+
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">' +
+              '<span class="cloud-status-pill" id="adminCloudStatusBadge"><span class="cloud-dot"></span><span id="adminCloudStatusText">Offline / Local Fallback</span></span>' +
+              '<button type="button" class="chip-btn" id="adminSyncNowBtn">Sync Now</button>' +
+            '</div>' +
+
+            '<div class="kpi-grid">' +
+              '<div class="kpi-card"><div class="kpi-label">Total Customers</div><div class="kpi-value tabular-num">' + state.customers.length + '</div></div>' +
+              '<div class="kpi-card"><div class="kpi-label">Active Accounts</div><div class="kpi-value tabular-num">' + activeCount + '</div></div>' +
+              '<div class="kpi-card"><div class="kpi-label">Total PGK Liquidity</div><div class="kpi-value tabular-num">' + formatPGK(totalLiquidity) + '</div></div>' +
+              '<div class="kpi-card"><div class="kpi-label">Total Transactions</div><div class="kpi-value tabular-num">' + totalTxCount + '</div></div>' +
+            '</div>' +
+          '</header>' +
+
+          '<main style="padding:12px 14px 36px;flex:1">' +
+            '<div class="surface-card" style="margin-top:0;margin-bottom:12px">' +
+              '<div class="surface-head">' +
+                '<span>' + (editingCust ? ("Edit Customer — " + escapeHtml(editingCust.fullName)) : "Register Customer Account") + '</span>' +
+                (editingCust ? '<button type="button" class="link-btn" id="cancelEditCustomerBtn">Cancel Edit</button>' : '') +
+              '</div>' +
+              '<form class="pad-box" id="adminCustomerForm">' +
+                '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
+                  '<div class="avatar-circle" id="admFormAvatarPreview" style="width:54px;height:54px">' + renderAvatarContent(editingCust, false) + '</div>' +
+                  '<div style="flex:1">' +
+                    '<div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:5px">Photo is compressed via Canvas and shown on Customer Sign-In &amp; Dashboard.</div>' +
+                    '<button type="button" class="chip-btn" id="admClearPhotoBtn">Clear Photo</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="form-field"><label>Full Name</label><input type="text" class="form-ctrl" id="admFullName" value="' + escapeHtml(editingCust ? editingCust.fullName : "") + '" placeholder="e.g. Peter M. Kaman" required /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+                  '<div class="form-field"><label>Customer ID / Code</label><input type="text" class="form-ctrl tabular-num" id="admCustId" value="' + escapeHtml(editingCust ? editingCust.customerId : nextCid) + '" required /></div>' +
+                  '<div class="form-field"><label>Account Number</label><input type="text" class="form-ctrl tabular-num" id="admAcctNo" value="' + escapeHtml(editingCust ? editingCust.accountNumber : nextAcc) + '" required /></div>' +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+                  '<div class="form-field"><label>4–6 Digit PIN</label><input type="text" maxlength="6" class="form-ctrl tabular-num" id="admPin" value="' + escapeHtml(editingCust ? editingCust.pin : nextPin) + '" required /></div>' +
+                  '<div class="form-field"><label>Funds Available for Withdrawal (PGK)</label><input type="number" step="0.01" min="0" class="form-ctrl tabular-num" id="admBalance" value="' + escapeHtml(editingCust ? Number(editingCust.balance).toFixed(2) : "1500.00") + '" required /></div>' +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+                  '<div class="form-field"><label>Total Amount Invested (PGK)</label><input type="number" step="0.01" min="0" class="form-ctrl tabular-num" id="admTotalInvested" value="' + escapeHtml(editingCust ? Number(editingCust.totalInvested).toFixed(2) : "1000.00") + '" required /></div>' +
+                  '<div class="form-field"><label>Total Profit Recovered (PGK)</label><input type="number" step="0.01" min="0" class="form-ctrl tabular-num" id="admTotalProfit" value="' + escapeHtml(editingCust ? Number(editingCust.totalProfitRecovered).toFixed(2) : "500.00") + '" required /></div>' +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+                  '<div class="form-field"><label>Account Status</label><select class="form-ctrl" id="admStatus">' +
+                    '<option value="ACTIVE" ' + (!editingCust || editingCust.status === "ACTIVE" ? "selected" : "") + '>ACTIVE</option>' +
+                    '<option value="FROZEN" ' + (editingCust && editingCust.status === "FROZEN" ? "selected" : "") + '>FROZEN</option>' +
+                  '</select></div>' +
+                  '<div class="form-field"><label>KYC Status</label><select class="form-ctrl" id="admKyc">' +
+                    '<option value="VERIFIED" ' + (!editingCust || editingCust.kycStatus === "VERIFIED" ? "selected" : "") + '>VERIFIED</option>' +
+                    '<option value="Verified KYC" ' + (editingCust && editingCust.kycStatus === "Verified KYC" ? "selected" : "") + '>Verified KYC</option>' +
+                  '</select></div>' +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+                  '<div class="form-field"><label>Branch / City</label><input type="text" class="form-ctrl" id="admBranch" value="' + escapeHtml(editingCust ? editingCust.branch : "Port Moresby Harbour 101") + '" required /></div>' +
+                  '<div class="form-field"><label>Account Type</label><select class="form-ctrl" id="admAcctType">' +
+                    '<option value="Everyday Kina Saver" ' + (!editingCust || editingCust.accountType === "Everyday Kina Saver" ? "selected" : "") + '>Everyday Kina Saver</option>' +
+                    '<option value="Kina Business Plus" ' + (editingCust && editingCust.accountType === "Kina Business Plus" ? "selected" : "") + '>Kina Business Plus</option>' +
+                  '</select></div>' +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+                  '<div class="form-field"><label>Email</label><input type="email" class="form-ctrl" id="admEmail" value="' + escapeHtml(editingCust ? editingCust.email : "customer@pngdigital.pg") + '" /></div>' +
+                  '<div class="form-field"><label>Phone</label><input type="text" class="form-ctrl tabular-num" id="admPhone" value="' + escapeHtml(editingCust ? editingCust.phone : "+675 7100 5500") + '" /></div>' +
+                '</div>' +
+
+                '<div class="form-field"><label>Sign-In Hero &amp; Stamp Display</label><select class="form-ctrl" id="admStampMode">' +
+                  '<option value="port_moresby" ' + (!editingCust || editingCust.signInStampMode === "port_moresby" ? "selected" : "") + '>PACIFIC RECOVERED FUNDS PORTAL</option>' +
+                  '<option value="customer_identity" ' + (editingCust && editingCust.signInStampMode === "customer_identity" ? "selected" : "") + '>Customer Name &amp; Account Number</option>' +
+                '</select></div>' +
+
+                '<div class="form-field"><label>Custom Stamp Override (Optional)</label><input type="text" class="form-ctrl" id="admCustomStamp" value="' + escapeHtml(editingCust ? (editingCust.customStampText || "") : "") + '" placeholder="Leave blank for PACIFIC RECOVERED FUNDS PORTAL" /></div>' +
+
+                '<div class="form-field"><label>Profile Photo Upload (File)</label><input type="file" accept="image/*" class="form-ctrl" id="admPhotoFile" /></div>' +
+                '<div class="form-field"><label>Or Photo Image URL / Data URL</label><input type="text" class="form-ctrl" id="admPhotoUrl" value="' + escapeHtml(editingCust ? (editingCust.profilePhoto || "") : "") + '" placeholder="https://..." /></div>' +
+
+                '<button type="submit" class="btn-primary">' + (editingCust ? "Save Customer Changes" : "Register Customer Account") + '</button>' +
+              '</form>' +
+            '</div>' +
+
+            '<div class="surface-card" style="margin-top:0;margin-bottom:12px">' +
+              '<div class="pad-box" style="padding:10px">' +
+                '<input type="text" class="form-ctrl" id="adminSearchBox" placeholder="Search by name, Customer ID, token, or Account Number..." value="' + escapeHtml(state.adminSearch) + '" style="margin-bottom:8px" />' +
+                '<div class="seg-pills" style="margin-bottom:0">' +
+                  ["ALL", "ACTIVE", "FROZEN"].map(function (flt) {
+                    return '<button type="button" class="seg-pill ' + (state.adminFilter === flt ? "active" : "") + '" data-admin-flt="' + flt + '">' + flt + '</button>';
+                  }).join("") +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+
+            (filtered.map(function (c) {
+              const link = buildSignInLink(c);
+              const stampDesc = c.signInStampMode === "customer_identity"
+                ? ("Stamp: " + c.fullName + " • " + c.accountNumber)
+                : "Stamp: PACIFIC RECOVERED FUNDS PORTAL";
+              return '<div class="customer-record-card">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">' +
+                  '<div class="lookup-left">' +
+                    '<div class="avatar-sq">' + renderAvatarContent(c, false) + '</div>' +
+                    '<div style="min-width:0">' +
+                      '<div style="font-size:14px;font-weight:800">' + escapeHtml(c.fullName) + '</div>' +
+                      '<div class="tabular-num" style="font-size:11px;color:var(--text-secondary)">' + escapeHtml(c.customerId) + ' • Acct ' + escapeHtml(c.accountNumber) + '</div>' +
+                      '<div style="font-size:10px;color:var(--emerald);font-weight:700">' + escapeHtml(stampDesc) + '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div style="text-align:right">' +
+                    '<span class="badge ' + (c.status === "ACTIVE" ? "badge-active" : "badge-frozen") + '">' + escapeHtml(c.status) + '</span>' +
+                    '<div class="tabular-num" style="font-size:13px;font-weight:800;margin-top:4px">' + formatPGK(c.balance) + '</div>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="cred-box">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">' +
+                    '<span><strong>Token:</strong> <span class="tabular-num">' + escapeHtml(c.inviteToken) + '</span> • <strong>PIN:</strong> <span class="tabular-num" style="font-size:12px;font-weight:800;color:var(--emerald-deep)">' + escapeHtml(c.pin) + '</span></span>' +
+                    '<div style="display:flex;gap:5px">' +
+                      '<button type="button" class="chip-btn" data-copy-pin="' + escapeHtml(c.id) + '">Copy PIN</button>' +
+                      '<button type="button" class="chip-btn primary" data-gen-cred="' + escapeHtml(c.id) + '">Generate Link &amp; PIN</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="link-copy-row">' +
+                    '<input type="text" class="link-copy-input tabular-num" readonly value="' + escapeHtml(link) + '" />' +
+                    '<button type="button" class="chip-btn" data-copy-link="' + escapeHtml(c.id) + '">Copy Link</button>' +
+                    '<button type="button" class="chip-btn" data-open-link="' + escapeHtml(c.id) + '">Sign-In View</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="admin-actions-grid">' +
+                  '<button type="button" class="btn-secondary" data-edit-cust="' + escapeHtml(c.id) + '">✏️ Edit &amp; Photo</button>' +
+                  '<button type="button" class="btn-secondary" data-credit-cust="' + escapeHtml(c.id) + '">💰 Credit / Debit PGK</button>' +
+                  '<button type="button" class="btn-secondary" data-stamp-toggle="' + escapeHtml(c.id) + '">🏷️ Toggle Stamp</button>' +
+                  '<button type="button" class="btn-secondary" data-freeze-cust="' + escapeHtml(c.id) + '">' + (c.status === "ACTIVE" ? "❄️ Freeze Account" : "✅ Unfreeze Account") + '</button>' +
+                  '<button type="button" class="btn-secondary" data-launch-portal="' + escapeHtml(c.id) + '">👁 Open Portal</button>' +
+                  '<button type="button" class="btn-danger" data-delete-cust="' + escapeHtml(c.id) + '">Delete</button>' +
+                '</div>' +
+              '</div>';
+            }).join("") || '<div class="customer-record-card" style="font-size:12px;color:var(--text-muted)">No matching customer accounts.</div>') +
+          '</main>';
+
+        setCloudStatus(state.cloudState);
+        bindAdminListeners(editingCust);
+      }
+
+      function bindAdminListeners(editingCust) {
+        const mount = $("adminView");
+        if (!mount) return;
+
+        if ($("adminSyncNowBtn")) {
+          $("adminSyncNowBtn").onclick = function () {
+            syncWithCloud({ notify: true });
+          };
+        }
+
+        if ($("adminLogoutBtn")) {
+          $("adminLogoutBtn").onclick = function () {
+            state.signedIn = false;
+            state.role = "customer";
+            state.adminGateOpen = true;
+            state.editingCustomerId = "";
+            persistState();
+            renderAll();
+          };
+        }
+
+        if ($("cancelEditCustomerBtn")) {
+          $("cancelEditCustomerBtn").onclick = function () {
+            state.editingCustomerId = "";
+            renderAdminView();
+          };
+        }
+
+        if ($("admPhotoFile")) {
+          $("admPhotoFile").onchange = function (e) {
+            const file = e.target.files && e.target.files[0];
+            compressPhotoFile(file, function (dataUrl) {
+              if ($("admPhotoUrl")) $("admPhotoUrl").value = dataUrl;
+              const prev = $("admFormAvatarPreview");
+              if (prev) prev.innerHTML = '<img src="' + dataUrl + '" alt="Customer photo" />';
+              toast("Profile photo compressed and ready.");
+            });
+          };
+        }
+
+        if ($("admPhotoUrl")) {
+          $("admPhotoUrl").oninput = function () {
+            const clean = sanitizePhotoUrl($("admPhotoUrl").value);
+            const prev = $("admFormAvatarPreview");
+            if (prev) {
+              prev.innerHTML = clean
+                ? '<img src="' + escapeHtml(clean) + '" alt="Customer photo" />'
+                : (editingCust ? escapeHtml(editingCust.avatarInitials) : "👤");
+            }
+          };
+        }
+
+        if ($("admClearPhotoBtn")) {
+          $("admClearPhotoBtn").onclick = function () {
+            if ($("admPhotoUrl")) $("admPhotoUrl").value = "";
+            if ($("admPhotoFile")) $("admPhotoFile").value = "";
+            const prev = $("admFormAvatarPreview");
+            if (prev) prev.textContent = editingCust ? editingCust.avatarInitials : "👤";
+            toast("Cleared photo input.");
+          };
+        }
+
+        const custForm = $("adminCustomerForm");
+        if (custForm) {
+          custForm.onsubmit = function (e) {
+            e.preventDefault();
+            const fullName = ($("admFullName") ? $("admFullName").value : "").trim();
+            const customerId = ($("admCustId") ? $("admCustId").value : "").trim();
+            const accountNumber = ($("admAcctNo") ? $("admAcctNo").value : "").trim();
+            const pin = ($("admPin") ? $("admPin").value : "").trim();
+            const bal = Number(parseFloat($("admBalance") ? $("admBalance").value : "0").toFixed(2));
+            const totalInvested = Number(parseFloat($("admTotalInvested") ? $("admTotalInvested").value : "0").toFixed(2));
+            const totalProfitRecovered = Number(parseFloat($("admTotalProfit") ? $("admTotalProfit").value : "0").toFixed(2));
+            const status = $("admStatus") ? $("admStatus").value : "ACTIVE";
+            const kycStatus = $("admKyc") ? $("admKyc").value : "VERIFIED";
+            const branch = ($("admBranch") ? $("admBranch").value : "").trim();
+            const accountType = $("admAcctType") ? $("admAcctType").value : "Everyday Kina Saver";
+            const email = ($("admEmail") ? $("admEmail").value : "").trim();
+            const phone = ($("admPhone") ? $("admPhone").value : "").trim();
+            const signInStampMode = $("admStampMode") ? $("admStampMode").value : "port_moresby";
+            const customStampText = ($("admCustomStamp") ? $("admCustomStamp").value : "").trim();
+            const photo = sanitizePhotoUrl($("admPhotoUrl") ? $("admPhotoUrl").value : "");
+
+            if (!fullName || !customerId || !accountNumber || !/^\d{4,6}$/.test(pin)) {
+              toast("Enter valid name, Customer ID, Account No., and a 4–6 digit PIN.");
+              return;
+            }
+
+            if (editingCust) {
+              editingCust.fullName = fullName;
+              editingCust.customerId = customerId;
+              editingCust.accountNumber = accountNumber;
+              editingCust.pin = pin;
+              editingCust.balance = isNaN(bal) ? editingCust.balance : bal;
+              editingCust.totalInvested = isNaN(totalInvested) ? editingCust.totalInvested : totalInvested;
+              editingCust.totalProfitRecovered = isNaN(totalProfitRecovered) ? editingCust.totalProfitRecovered : totalProfitRecovered;
+              editingCust.status = status === "FROZEN" ? "FROZEN" : "ACTIVE";
+              editingCust.kycStatus = kycStatus;
+              editingCust.branch = branch || editingCust.branch;
+              editingCust.accountType = accountType;
+              editingCust.email = email || editingCust.email;
+              editingCust.phone = phone || editingCust.phone;
+              editingCust.signInStampMode = signInStampMode === "customer_identity" ? "customer_identity" : "port_moresby";
+              editingCust.customStampText = customStampText;
+              editingCust.profilePhoto = photo;
+              editingCust.updatedAt = new Date().toISOString();
+              const parts = fullName.split(/\s+/).filter(Boolean);
+              editingCust.avatarInitials = (parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]) : fullName.slice(0, 2)).toUpperCase();
+              state.editingCustomerId = "";
+              persistState([editingCust]);
+              renderAdminView();
+              toast("Updated customer account for " + fullName + ".");
+            } else {
+              const created = normalizeCustomer({
+                id: "cust-" + Date.now(),
+                fullName: fullName,
+                customerId: customerId,
+                accountNumber: accountNumber,
+                pin: pin,
+                inviteToken: customerId,
+                profilePhoto: photo,
+                signInStampMode: signInStampMode,
+                customStampText: customStampText,
+                accountType: accountType,
+                status: status,
+                balance: isNaN(bal) ? 0 : bal,
+                totalInvested: isNaN(totalInvested) ? 0 : totalInvested,
+                totalProfitRecovered: isNaN(totalProfitRecovered) ? 0 : totalProfitRecovered,
+                kycStatus: kycStatus,
+                branch: branch || "Port Moresby Harbour 101",
+                email: email,
+                phone: phone,
+                updatedAt: new Date().toISOString(),
+                transactions: [
+                  {
+                    id: "tx-" + Date.now(),
+                    date: todayFormatted(),
+                    title: "Opening Account Balance",
+                    ref: "OP-" + Math.floor(100000 + Math.random() * 899999),
+                    type: "credit",
+                    amount: isNaN(bal) ? 0 : bal,
+                    fee: 0,
+                    channel: "Admin Registration"
+                  }
+                ]
+              });
+              state.customers.unshift(created);
+              persistState([created]);
+              renderAdminView();
+              toast("Registered customer " + created.fullName + ".");
+            }
+          };
+        }
+
+        const searchBox = $("adminSearchBox");
+        if (searchBox) {
+          searchBox.oninput = function () {
+            state.adminSearch = searchBox.value;
+            renderAdminView();
+            const again = $("adminSearchBox");
+            if (again) {
+              again.focus();
+              again.setSelectionRange(again.value.length, again.value.length);
+            }
+          };
+        }
+
+        mount.querySelectorAll("[data-admin-flt]").forEach(function (btn) {
+          btn.onclick = function () {
+            state.adminFilter = btn.getAttribute("data-admin-flt") || "ALL";
+            renderAdminView();
+          };
+        });
+
+        mount.querySelectorAll("[data-edit-cust]").forEach(function (btn) {
+          btn.onclick = function () {
+            state.editingCustomerId = btn.getAttribute("data-edit-cust") || "";
+            renderAdminView();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          };
+        });
+
+        mount.querySelectorAll("[data-credit-cust]").forEach(function (btn) {
+          btn.onclick = function () {
+            const c = state.customers.find(function (x) { return x.id === btn.getAttribute("data-credit-cust"); });
+            if (c) openAdminBalanceModal(c);
+          };
+        });
+
+        mount.querySelectorAll("[data-stamp-toggle]").forEach(function (btn) {
+          btn.onclick = function () {
+            const c = state.customers.find(function (x) { return x.id === btn.getAttribute("data-stamp-toggle"); });
+            if (!c) return;
+            c.signInStampMode = c.signInStampMode === "customer_identity" ? "port_moresby" : "customer_identity";
+            c.updatedAt = new Date().toISOString();
+            persistState([c]);
+            renderAdminView();
+            toast(
+              c.signInStampMode === "customer_identity"
+                ? ("Sign-in stamp set to " + c.fullName + " (" + c.accountNumber + ").")
+                : "Sign-in stamp set to PACIFIC RECOVERED FUNDS PORTAL."
+            );
+          };
+        });
+
+        mount.querySelectorAll("[data-freeze-cust]").forEach(function (btn) {
+          btn.onclick = function () {
+            const c = state.customers.find(function (x) { return x.id === btn.getAttribute("data-freeze-cust"); });
+            if (!c) return;
+            c.status = c.status === "ACTIVE" ? "FROZEN" : "ACTIVE";
+            c.updatedAt = new Date().toISOString();
+            persistState([c]);
+            renderAdminView();
+            toast(c.fullName + " is now " + c.status + ".");
+          };
+        });
+
+        mount.querySelectorAll("[data-launch-portal]").forEach(function (btn) {
+          btn.onclick = function () {
+            const c = state.customers.find(function (x) { return x.id === btn.getAttribute("data-launch-portal"); });
+            if (!c) return;
+            state.activeCustomerId = c.id;
+            state.selectedLoginCustomerId = c.id;
+            state.savedAccountInput = c.customerId;
+            state.portalTab = "home";
+            state.signedIn = true;
+            state.role = "admin";
+            persistState();
+            renderAll();
+          };
+        });
+
+        mount.querySelectorAll("[data-delete-cust]").forEach(function (btn) {
+          btn.onclick = function () {
+            const id = btn.getAttribute("data-delete-cust");
+            if (state.customers.length <= 1) {
+              toast("At least one customer account must remain.");
+              return;
+            }
+            state.customers = state.customers.filter(function (x) { return x.id !== id; });
+            if (state.activeCustomerId === id) state.activeCustomerId = state.customers[0].id;
+            if (state.selectedLoginCustomerId === id) state.selectedLoginCustomerId = state.customers[0].id;
+            if (state.editingCustomerId === id) state.editingCustomerId = "";
+            persistState();
+            if (navigator.onLine && isCloudConfigured()) {
+              const client = ensureSupabaseClient();
+              const cfg = getCloudConfig();
+              if (client) {
+                Promise.resolve(client.from(cfg.tableName).delete().eq("id", id)).catch(function () {});
+              }
+            }
+            renderAdminView();
+            toast("Customer account deleted.");
+          };
+        });
+
+        mount.querySelectorAll("[data-copy-pin]").forEach(function (btn) {
+          btn.onclick = function () {
+            const c = state.customers.find(function (x) { return x.id === btn.getAttribute("data-copy-pin"); });
+            if (c) copyToClipboard(c.pin, "Copied PIN " + c.pin + " for " + c.fullName + ".");
+          };
+        });
+
+        mount.querySelectorAll("[data-copy-link]").forEach(function (btn) {
+          btn.onclick = function () {
+            const c = state.customers.find(function (x) { return x.id === btn.getAttribute("data-copy-link"); });
+            if (c) copyToClipboard(buildSignInLink(c), "Copied sign-in link for " + c.fullName + ".");
+          };
+        });
+
+        mount.querySelectorAll("[data-gen-cred]").forEach(function (btn) {
+          btn.onclick = function () {
+            const c = state.customers.find(function (x) { return x.id === btn.getAttribute("data-gen-cred"); });
+            if (!c) return;
+            c.pin = randomPin();
+            c.inviteToken = c.inviteToken || c.customerId || randomToken(c.customerId);
+            c.updatedAt = new Date().toISOString();
+            persistState([c]);
+            renderAdminView();
+            const link = buildSignInLink(c);
+            copyToClipboard(link + " | PIN: " + c.pin, "Generated PIN " + c.pin + " & link for " + c.fullName + ".");
+          };
+        });
+
+        mount.querySelectorAll("[data-open-link]").forEach(function (btn) {
+          btn.onclick = function () {
+            const c = state.customers.find(function (x) { return x.id === btn.getAttribute("data-open-link"); });
+            if (!c) return;
+            state.signedIn = false;
+            state.role = "customer";
+            state.adminGateOpen = false;
+            state.selectedLoginCustomerId = c.id;
+            state.activeCustomerId = c.id;
+            state.savedAccountInput = c.customerId;
+            state.inviteCustomerId = c.id;
+            state.revealInvitePin = true;
+            persistState();
+            renderAll();
+            toast("Loaded pre-filled sign-in for " + c.fullName + ".");
+          };
+        });
+      }
+
+      function openAdminBalanceModal(cust) {
+        openModal(
+          "PGK Balance Credit / Debit — " + cust.fullName,
+          '<form id="adminBalanceForm">' +
+            '<div class="tabular-num" style="font-size:12.5px;margin-bottom:10px">Current Balance: <strong>' + formatPGK(cust.balance) + '</strong></div>' +
+            '<div class="form-field"><label>Entry Type</label><select class="form-ctrl" id="abType"><option value="CREDIT">Credit (+ Add PGK)</option><option value="DEBIT">Debit (- Deduct PGK)</option></select></div>' +
+            '<div class="form-field"><label>Amount (PGK)</label><input type="number" step="0.01" min="0.01" class="form-ctrl tabular-num" id="abAmount" placeholder="500.00" required /></div>' +
+            '<div class="form-field"><label>Reason / Reference Note</label><input type="text" class="form-ctrl" id="abReason" value="Admin Balance Adjustment" required /></div>' +
+            '<button type="submit" class="btn-primary">Post PGK Balance Entry</button>' +
+          '</form>'
+        );
+
+        $("adminBalanceForm").onsubmit = function (e) {
+          e.preventDefault();
+          const dir = $("abType") ? $("abType").value : "CREDIT";
+          const amt = Number(parseFloat($("abAmount") ? $("abAmount").value : "0").toFixed(2));
+          const reason = ($("abReason") ? $("abReason").value : "").trim() || "Admin Adjustment";
+          if (!(amt > 0)) return;
+          if (dir === "DEBIT" && amt > cust.balance) {
+            toast("Debit amount exceeds customer PGK balance.");
+            return;
+          }
+
+          const signed = dir === "CREDIT" ? amt : -amt;
+          cust.balance = Number((cust.balance + signed).toFixed(2));
+          cust.transactions.unshift({
+            id: "tx-" + Date.now(),
+            date: todayFormatted(),
+            title: reason,
+            ref: "AD-" + new Date().getFullYear() + "-" + Math.floor(100000 + Math.random() * 900000),
+            type: dir === "CREDIT" ? "credit" : "debit",
+            amount: signed,
+            fee: 0,
+            channel: "Admin Operations"
+          });
+          cust.updatedAt = new Date().toISOString();
+          closeModal();
+          persistState([cust]);
+          renderAdminView();
+          toast((dir === "CREDIT" ? "Credited " : "Debited ") + formatPGK(amt) + " on " + cust.fullName + ".");
+        };
+      }
+
+      /* =====================================================================
+         MODAL HELPER
+         ===================================================================== */
+      function openModal(title, bodyHtml) {
+        const mount = $("modalMount");
+        if (!mount) return;
+        mount.innerHTML =
+          '<div class="modal-overlay" id="modalOverlay">' +
+            '<div class="modal-panel">' +
+              '<div class="modal-top"><strong>' + escapeHtml(title) + '</strong><button type="button" class="btn-secondary" id="closeModalBtn" style="padding:4px 10px">Close</button></div>' +
+              bodyHtml +
+            '</div>' +
+          '</div>';
+        $("modalOverlay").onclick = function (e) {
+          if (e.target.id === "modalOverlay") closeModal();
+        };
+        $("closeModalBtn").onclick = closeModal;
+      }
+
+      function closeModal() {
+        const mount = $("modalMount");
+        if (mount) mount.innerHTML = "";
+      }
+
+      /* =====================================================================
+         MASTER RENDER, LOGIN EVENTS & QUERY PARAMETER HANDLER
+         ===================================================================== */
+      function renderAll() {
+        try {
+          if (!state.signedIn) {
+            showView("login");
+            renderLoginView();
+          } else if (state.role === "admin") {
+            showView("admin");
+            renderAdminView();
+          } else {
+            showView("portal");
+            renderPortalView();
+          }
+        } catch (err) {
+          showErrorBanner("Render", err);
+          showView("login");
+        }
+      }
+
+      function openAdminGate() {
+        state.adminGateOpen = true;
+        renderLoginView();
+        const gate = $("adminSignInGate");
+        if (gate) gate.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function bindLoginScreenEvents() {
+        if ($("dismissErrorBannerBtn")) {
+          $("dismissErrorBannerBtn").onclick = function () {
+            const b = $("errorBanner");
+            if (b) {
+              b.classList.add("is-hidden");
+              b.style.display = "none";
+            }
+          };
+        }
+
+        if ($("loginSyncNowBtn")) {
+          $("loginSyncNowBtn").onclick = function () {
+            syncWithCloud({ notify: true });
+          };
+        }
+
+        if ($("loginLangBtn")) {
+          $("loginLangBtn").onclick = function () {
+            state.lang = state.lang === "EN" ? "TPI" : "EN";
+            persistState();
+            renderLoginView();
+          };
+        }
+
+        if ($("regionModeSelect")) {
+          $("regionModeSelect").onchange = function () {
+            state.regionMode = $("regionModeSelect").value || "Local Auto";
+            persistState();
+            toast("Mode set to " + state.regionMode + ".");
+          };
+        }
+
+        if ($("heroAvatarRing")) {
+          $("heroAvatarRing").onclick = function () {
+            const c = selectedLoginCustomer();
+            if (c) {
+              toast(c.fullName + " (" + c.customerId + ")");
+            } else {
+              toast("Enter your Account Number or Customer ID below.");
+            }
+          };
+        }
+
+        if ($("lockTriggerBtn")) {
+          $("lockTriggerBtn").onclick = function () {
+            state.lockTaps = (Number(state.lockTaps) || 0) + 1;
+            clearTimeout($("lockTriggerBtn")._t);
+            $("lockTriggerBtn")._t = setTimeout(function () { state.lockTaps = 0; }, 2500);
+            if (state.lockTaps >= 5) {
+              state.lockTaps = 0;
+              openAdminGate();
+              toast("Admin Portal sign-in opened.");
+            } else {
+              toast("Tap lock " + (5 - state.lockTaps) + " more time(s) for Admin Portal.");
+            }
+          };
+        }
+
+        if ($("footerSecurityAdminBtn")) {
+          $("footerSecurityAdminBtn").onclick = function () {
+            openAdminGate();
+          };
+        }
+
+        if ($("hideAdminGateBtn")) {
+          $("hideAdminGateBtn").onclick = function () {
+            state.adminGateOpen = false;
+            renderLoginView();
+          };
+        }
+
+        const accInput = $("loginAccountInput");
+        if (accInput) {
+          accInput.oninput = function () {
+            if (state.inviteCustomerId) {
+              const inv = state.customers.find(function (c) { return c.id === state.inviteCustomerId; });
+              const valUp = accInput.value.trim().toUpperCase();
+              if (!inv || (valUp !== inv.accountNumber.toUpperCase() && valUp !== inv.customerId.toUpperCase())) {
+                state.inviteCustomerId = "";
+                state.revealInvitePin = false;
+              }
+            }
+            const typedMatch = lookupCustomer(accInput.value);
+            if (typedMatch) state.selectedLoginCustomerId = typedMatch.id;
+            syncHeroProfileAndRoute();
+          };
+        }
+
+        if ($("toggleLoginPinBtn")) {
+          $("toggleLoginPinBtn").onclick = function () {
+            state.showLoginPin = !state.showLoginPin;
+            const pinInp = $("loginPinInput");
+            if (pinInp) pinInp.type = state.showLoginPin ? "text" : "password";
+          };
+        }
+
+        if ($("forgotPinBtn")) {
+          $("forgotPinBtn").onclick = function () {
+            openModal(
+              "PIN Assistance",
+              '<p style="font-size:12.5px;color:var(--text-secondary);margin-top:0">Contact PNG Pacific Digital Banking support or ask an administrator to generate a new customer PIN and sign-in link.</p>'
+            );
+          };
+        }
+
+        if ($("scanQrBtn")) {
+          $("scanQrBtn").onclick = function () {
+            const c = selectedLoginCustomer();
+            const link = c ? buildSignInLink(c) : "";
+            openModal(
+              "Scan QR / Portal Link",
+              '<p style="font-size:12.5px;color:var(--text-secondary);margin-top:0">Assigned Portal Route for <strong>' + escapeHtml(c ? c.fullName : "Customer") + '</strong>:</p>' +
+              '<div class="tabular-num" style="padding:10px;background:var(--emerald-soft);border:1px solid var(--border);border-radius:10px;font-size:11px;font-weight:700;word-break:break-all;margin-bottom:10px">' + escapeHtml(link) + '</div>' +
+              (c ? '<button type="button" class="btn-primary" id="copyQrLinkBtn">Copy Portal Link</button>' : '')
+            );
+            if ($("copyQrLinkBtn") && c) {
+              $("copyQrLinkBtn").onclick = function () {
+                copyToClipboard(link, "Copied portal link for " + c.fullName + ".");
+              };
+            }
+          };
+        }
+
+        document.querySelectorAll("[data-login-quick]").forEach(function (tile) {
+          tile.onclick = function () {
+            const code = tile.getAttribute("data-login-quick");
+            if (code === "SUPPORT") {
+              openModal(
+                "Customer Support",
+                '<p style="font-size:12.5px;color:var(--text-secondary);margin-top:0">Papua New Guinea Digital Banking Support Centre is available to assist with your recovery and account access.</p>'
+              );
+              return;
+            }
+            const c = selectedLoginCustomer();
+            if (!c) {
+              toast("Enter an Account Number or Customer ID first.");
+              return;
+            }
+            state.activeCustomerId = c.id;
+            state.role = "customer";
+            state.signedIn = true;
+            state.portalTab = code === "TRANSFERS" ? "transfers" : code === "STATEMENTS" ? "statements" : "profile";
+            persistState();
+            renderAll();
+          };
+        });
+
+        const custForm = $("customerSignInForm");
+        if (custForm) {
+          custForm.onsubmit = function (e) {
+            e.preventDefault();
+            const rawId = ($("loginAccountInput") ? $("loginAccountInput").value : "").trim();
+            const pinVal = ($("loginPinInput") ? $("loginPinInput").value : "").trim();
+            const rem = $("rememberMeCheckbox");
+            state.rememberMe = rem ? rem.checked : true;
+
+            const matched = lookupCustomer(rawId);
+            if (!matched) {
+              toast("Account Number or Customer ID not found.");
+              return;
+            }
+            if (matched.pin !== pinVal) {
+              toast("Invalid 4–6 Digit PIN.");
+              return;
+            }
+            if (matched.status === "FROZEN") {
+              toast("This customer account is FROZEN.");
+              return;
+            }
+
+            state.activeCustomerId = matched.id;
+            state.selectedLoginCustomerId = matched.id;
+            state.savedAccountInput = matched.customerId;
+            state.inviteCustomerId = "";
+            state.revealInvitePin = false;
+            state.role = "customer";
+            state.signedIn = true;
+            state.portalTab = "home";
+            persistState();
+            renderAll();
+          };
+        }
+
+        const admForm = $("adminGateForm");
+        if (admForm) {
+          admForm.onsubmit = function (e) {
+            e.preventDefault();
+            const staffId = ($("adminStaffInput") ? $("adminStaffInput").value : "").trim().toLowerCase();
+            const pass = ($("adminPasscodeInput") ? $("adminPasscodeInput").value : "").trim();
+            const okId = staffId === ADMIN_AUTH.id.toLowerCase() || staffId === ADMIN_AUTH.email.toLowerCase();
+            if (!okId || pass !== ADMIN_AUTH.passcode) {
+              toast("Invalid Admin credentials.");
+              return;
+            }
+            state.signedIn = true;
+            state.role = "admin";
+            state.adminGateOpen = false;
+            state.editingCustomerId = "";
+            persistState();
+            renderAll();
+            toast("Signed in to Admin Operations Dashboard.");
+          };
+        }
+      }
+
+      function applyQueryParameters() {
+        try {
+          const params = new URLSearchParams(window.location.search || "");
+          if (params.get("admin") === "1" && !state.signedIn) {
+            state.adminGateOpen = true;
+          }
+
+          const cidParam = (params.get("cid") || params.get("customer") || "").trim().toUpperCase();
+          const accParam = (params.get("acc") || params.get("account") || "").trim().toUpperCase();
+          const uParam = (params.get("u") || params.get("user") || "").trim().toUpperCase();
+          const tokenParam = (params.get("token") || "").trim().toUpperCase();
+          const pinParam = (params.get("pin") || "").trim();
+
+          if (cidParam || accParam || uParam || tokenParam) {
+            const found = state.customers.find(function (c) {
+              const matchToken = tokenParam && (
+                c.inviteToken.toUpperCase() === tokenParam ||
+                c.customerId.toUpperCase() === tokenParam ||
+                c.accountNumber.toUpperCase() === tokenParam
+              );
+              const matchCid = cidParam && c.customerId.toUpperCase() === cidParam;
+              const matchAcc = accParam && c.accountNumber.toUpperCase() === accParam;
+              const matchU = uParam && (
+                c.inviteToken.toUpperCase() === uParam ||
+                c.customerId.toUpperCase() === uParam ||
+                c.accountNumber.toUpperCase() === uParam
+              );
+              return matchToken || matchCid || matchAcc || matchU;
+            });
+
+            if (found) {
+              state.signedIn = false;
+              state.role = "customer";
+              state.adminGateOpen = false;
+              state.selectedLoginCustomerId = found.id;
+              state.activeCustomerId = found.id;
+              state.savedAccountInput = found.customerId;
+              state.inviteCustomerId = found.id;
+              state.revealInvitePin = true;
+              persistLocalOnly();
+
+              if ($("loginAccountInput")) {
+                $("loginAccountInput").value = found.customerId;
+              }
+              if (/^\d{4,6}$/.test(pinParam) && found.pin === pinParam && $("loginPinInput")) {
+                $("loginPinInput").value = pinParam;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      window.addEventListener("online", function () {
+        subscribeRealtimeCloud();
+        if (getCloudConfig().autoSyncOnLoad) {
+          syncWithCloud({ notify: false });
+        }
+      });
+
+      window.addEventListener("offline", function () {
+        setCloudStatus("offline");
+      });
+
+      function initApp() {
+        try {
+          bindLoginScreenEvents();
+          applyQueryParameters();
+          setCloudStatus(navigator.onLine && isCloudConfigured() ? "syncing" : "offline");
+          renderAll();
+
+          setInterval(function () {
+            setText("liveClockBadge", currentClockLabel());
+          }, 30000);
+
+          if (navigator.onLine && isCloudConfigured()) {
+            subscribeRealtimeCloud();
+            if (getCloudConfig().autoSyncOnLoad) {
+              syncWithCloud({ notify: false }).then(function () {
+                applyQueryParameters();
+                renderAll();
+              });
+            }
+          }
+        } catch (err) {
+          showErrorBanner("Initialization", err);
+          showView("login");
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
